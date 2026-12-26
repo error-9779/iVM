@@ -57,6 +57,31 @@
     (snapshots are RV32-only), and QEMU can start only once per app launch, so a machine that has started cannot
     restart. The first run of the engine on a physical device is still to be confirmed.</p>
 
+    <h2 id="tiles">OS tiles: one tap to a free OS</h2>
+    <p>Since 0.10.0 the library toolbar (grid button) and the empty library open <strong>OS tiles</strong>: three
+    free systems whose ISO iVM downloads, checks and boots without leaving the app. Each tile pins a versioned HTTPS
+    URL, the exact ISO byte count and its SHA-256:</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Tile</th><th>ISO</th><th>Machine</th></tr></thead>
+        <tbody>
+          <tr><td>Alpine Linux 3.21.3</td><td><code>alpine-standard-3.21.3-x86_64.iso</code>, 256,901,120 bytes, from <code>dl-cdn.alpinelinux.org</code></td><td>BIOS (SeaBIOS), 1 GB RAM, 2 GB disk</td></tr>
+          <tr><td>Debian GNU/Linux 13.7.0</td><td><code>debian-13.7.0-amd64-netinst.iso</code>, 792,723,456 bytes, from the Debian archive</td><td>BIOS (SeaBIOS), 2 GB RAM, 4 GB disk</td></tr>
+          <tr><td>OpenBSD 8.0</td><td><code>install80.iso</code>, 832,565,248 bytes, from <code>cdn.openbsd.org</code></td><td>BIOS (SeaBIOS), 1 GB RAM, 2 GB disk</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>One tap downloads the ISO to a temporary file, with progress and a Cancel button in the tile's card. When the
+    download ends, iVM checks the byte count and SHA-256; a mismatch deletes the file and shows the reason instead of
+    building a machine. A good ISO becomes <code>disc.img</code> in a new x86-64 Emulate machine named after the tile,
+    with a sparse <code>disk.img</code>, the tile's RAM and SeaBIOS firmware; the machine's console opens at once and
+    starts QEMU. If the phone lacks room for the ISO plus a 128 MB margin, the tile stops before downloading. Closing
+    the sheet cancels a download. If QEMU has already started once this app launch, the tile buttons are disabled with
+    that reason. The guests have no network adapter and run on TCI, so boots and installs are slow; Debian's netinst
+    installs only the base system without a network. Windows, macOS and other systems that forbid free copies stay in
+    the create flow, and FreeDOS and KolibriOS publish only compressed archives (ZIP and 7z), so unpack the ISO and
+    attach it in the create flow.</p>
+
     <h2 id="create">The create flow is five pages</h2>
     <p>Pressing + is not a form with everything on it. It is five pages, and each one asks a single question.</p>
     <div class="tablewrap">
@@ -337,7 +362,7 @@ with the disc attached. This works from iCloud Drive, a download, or a share she
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

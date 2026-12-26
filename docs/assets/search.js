@@ -1,4 +1,9 @@
 window.IVM_SEARCH = [
+  { t: "What changed in 0.10.0", s: "Changelog · 0.10.0", u: "changelog.html#v0100", k: "os tiles alpine debian openbsd download iso sha256 verify free one tap qemu control path" },
+  { t: "OS tiles: one tap to a free OS", s: "Machines · OS tiles", u: "machines.html#tiles", k: "os tiles alpine debian openbsd download iso sha256 verify free one tap qemu bios" },
+  { t: "What are the OS tiles?", s: "FAQ", u: "faq.html#tiles", k: "os tiles alpine debian openbsd download internet sha256 free" },
+  { t: "OS tiles problems", s: "Troubleshooting · Tiles", u: "troubleshooting.html#tiles", k: "os tiles sha256 mismatch size download failed status no space qemu already started" },
+  { t: "OS tiles and one QEMU control path (shipped 0.10.0)", s: "Roadmap · QEMU", u: "roadmap.html#shipped-0100", k: "os tiles alpine debian openbsd download iso sha256 one tap shipped 0.10.0 machine session key bar" },
   { t: "What changed in 0.9.0", s: "Changelog · 0.9.0", u: "changelog.html#v090", k: "qemu x86-64 machine create flow ram 512 4096 2 gb memory firmware iso disk console monitor pause resume stop snapshots" },
   { t: "What changed in 0.8.0", s: "Changelog · 0.8.0", u: "changelog.html#v080", k: "qemu x86 uefi edk2 pflash efivars vars seabios firmware boot media windows linux installer" },
   { t: "What changed in 0.7.0", s: "Changelog · 0.7.0", u: "changelog.html#v070", k: "qemu x86 iso disk cdrom ide writable sparse boot media installer engine test" },
@@ -12,7 +17,7 @@ window.IVM_SEARCH = [
   { t: "What changed in 0.3.2", s: "Changelog · 0.3.2", u: "changelog.html#v032", k: "elf own os kernel flat binary load entry" },
   { t: "What iVM is", s: "Overview", u: "index.html", k: "virtual machine ios swift riscv utm alternative qemu" },
   { t: "Boot an OS you built", s: "Machines · Own OS", u: "machines.html#own-os", k: "elf elf32 riscv kernel linker entry uart memory map build clang" },
-  { t: "Download the IPA", s: "Overview · Download", u: "index.html#download", k: "ipa release github v0.9.0 unsigned download" },
+  { t: "Download the IPA", s: "Overview · Download", u: "index.html#download", k: "ipa release github v0.10.0 unsigned download" },
   { t: "The x86-64 engine (QEMU TCI)", s: "Engines · QEMU", u: "engines.html#qemu", k: "qemu x86_64 tci interpreter vnc spike seabios uefi edk2 pflash efivars firmware q35 iso disk boot media ide machine session ram monitor" },
   { t: "x86-64 machines on QEMU", s: "Machines · x86-64", u: "machines.html#x86", k: "x86-64 qemu machine create flow ram 2 gb disk.img efivars.fd installer iso console pause resume stop" },
   { t: "Teleoperate a PC over VNC", s: "Engines · Teleoperate", u: "engines.html#teleoperate", k: "vnc rfb remote desktop screen sharing mac windows linux keychain local network" },
@@ -73,12 +78,12 @@ window.IVM_SEARCH = [
   { t: "Does it need a jailbreak?", s: "FAQ", u: "faq.html#jailbreak", k: "jailbreak trollstore entitlement" },
   { t: "Is it on the App Store?", s: "FAQ", u: "faq.html#app-store", k: "app store review jit rules" },
   { t: "Why RISC-V?", s: "FAQ", u: "faq.html#riscv", k: "why risc-v isa choice" },
-  { t: "Does it need an internet connection?", s: "FAQ", u: "faq.html#offline", k: "offline privacy telemetry loopback vnc" },
+  { t: "Does it need an internet connection?", s: "FAQ", u: "faq.html#offline", k: "offline privacy telemetry loopback vnc tiles download iso internet" },
   { t: "Why was it 727 KB — and now 35 MB?", s: "FAQ", u: "faq.html#size", k: "size ipa qemu frameworks 35 mb 727 kb gpl" },
 
   { t: "Roadmap", s: "Project · Roadmap", u: "roadmap.html", k: "next windows qemu virtio snapshots import utm bundles" },
   { t: "x86-64 machines in the library (shipped 0.9.0)", s: "Roadmap · QEMU", u: "roadmap.html#shipped-090", k: "x86-64 qemu machines create flow ram console monitor shipped 0.9.0" },
-  { t: "Windows on the QEMU engine", s: "Roadmap · QEMU", u: "roadmap.html#qemu-plan", k: "windows iso disk uefi edk2 seabios drives shipped 0.7.0 0.8.0 0.9.0 machine session device run" },
+  { t: "Windows on the QEMU engine", s: "Roadmap · QEMU", u: "roadmap.html#qemu-plan", k: "windows iso disk uefi edk2 seabios drives shipped 0.7.0 0.8.0 0.9.0 0.10.0 machine session tiles device run" },
 
   { t: "What changed in 0.2.9", s: "Changelog", u: "changelog.html#v020", k: "release notes modes discs traps timer jit probe icon" },
   { t: "0.1.0 release notes", s: "Changelog", u: "changelog.html#v010", k: "first release rv32i console" },

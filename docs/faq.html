@@ -29,9 +29,10 @@
     write. Since 0.9.0 the create flow builds x86-64 machines on QEMU with 512 MB–4 GB of RAM (default 2 GB), an
     installer ISO as a read-only IDE CD, a sparse writable disk and edk2 UEFI or SeaBIOS firmware, so a desktop
     Linux ISO can start installing. It is slow under the TCI interpreter, has no network adapter and no saved
-    states, and its first run on a physical device is still to be confirmed. If you want Linux on iOS today with
-    more confidence, UTM SE is the app for that. See <a href="limits.html#guests">why “no Linux” is not a bug
-    report</a>.</p>
+    states, and its first run on a physical device is still to be confirmed. Since 0.10.0 the <strong>OS tiles</strong>
+    sheet also downloads Alpine Linux, Debian or OpenBSD for you and boots it in an x86-64 machine; the same limits
+    apply. If you want Linux on iOS today with more confidence, UTM SE is the app for that. See
+    <a href="limits.html#guests">why “no Linux” is not a bug report</a>.</p>
 
     <h2 id="windows">Can it boot a Windows ISO?</h2>
     <p>You can now create an x86-64 machine for it. Choose <strong>x86-64 (QEMU)</strong> on page 2 of the create
@@ -45,6 +46,17 @@
     confirmed. The RV32 engine still refuses a Windows ISO before it runs, by its header or label.</p>
     <p>What iVM can do with a PC today is Teleoperate it: run a VNC server on the Windows machine and drive its
     real screen and keyboard from the phone. That works, and it needs no special entitlement.</p>
+
+    <h2 id="tiles">What are the OS tiles?</h2>
+    <p>Since 0.10.0 the <strong>OS tiles</strong> button in the library (grid icon) and the empty library offer three
+    free systems iVM can fetch and boot in one tap: Alpine Linux 3.21.3, Debian GNU/Linux 13.7.0 (netinst) and
+    OpenBSD 8.0. Each tile pins a versioned HTTPS URL, the ISO's exact byte count and its SHA-256; the download is
+    checked against both before a machine is made. The result is a normal x86-64 machine in your library: BIOS
+    (SeaBIOS) firmware, the tile's RAM and sparse disk, <code>disc.img</code> for the ISO, and its console opens
+    ready to boot. The guests still have no network adapter and run on TCI, so they are slow; Debian's netinst
+    installs only the base system without a network. Windows and macOS stay in the create flow, and FreeDOS and
+    KolibriOS publish only compressed archives, so unpack their ISO and attach it there. The first device run is
+    still to be confirmed.</p>
 
     <h2 id="teleoperate">Does Teleoperate need a jailbreak or a special server?</h2>
     <p>No. It is a plain VNC client: RFB 3.3, 3.7 or 3.8 with None or VNC authentication. On macOS, Screen
@@ -124,9 +136,11 @@
     obvious.</p>
 
     <h2 id="offline">Does it need an internet connection?</h2>
-    <p>No. The app has no networking features, no analytics, no crash reporter, no accounts. Every machine is local
-    files. The QEMU test engine's VNC server listens on the phone's own loopback address (<code>127.0.0.1</code>)
-    only, and its q35 machine has no network adapter (<code>-nic none</code>). The only network access in the whole project is you downloading the IPA.</p>
+    <p>Only for OS tiles. The app has no accounts, analytics or crash reporter, and every machine is local files.
+    When you tap an OS tile it downloads that tile's ISO over HTTPS from the pinned URL shown on the tile screen;
+    nothing is fetched unless you tap, and the rest of the app works offline. The QEMU engine's VNC server listens
+    on the phone's own loopback address (<code>127.0.0.1</code>) only, and its q35 machine has no network adapter
+    (<code>-nic none</code>). The other network access in the project is you downloading the IPA.</p>
 
     <h2 id="storage">Where do my machines live?</h2>
     <p><code>Documents/iVM/</code> inside the app's container, exposed to the Files app. Each machine is a folder
@@ -153,8 +167,8 @@
     <h2 id="contribute">Can I contribute?</h2>
     <p>The repository is public and MIT licensed: <a href="https://github.com/RunContainer-7/iVM">RunContainer-7/iVM</a>.
     The most useful contributions right now are a writable block device for the RV32 engine, an ARM64 engine, and
-    the create-flow wiring (with a RAM range) that turns the QEMU test engine into an x86-64 machine type — each of
-    them has a clear definition of done and a test that can prove it.</p>
+    a run of the x86-64 engine or the OS tiles on a physical device to confirm what CI cannot — each of them has a
+    clear definition of done and a test that can prove it.</p>
 
     <nav data-chrome="pager"></nav>
   </main>
@@ -163,7 +177,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

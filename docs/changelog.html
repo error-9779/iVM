@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · iVM docs</title>
-<meta name="description" content="What changed in each iVM release: 0.9.0 puts x86-64 machines on QEMU behind MachineSession and the create flow, with 512 MB–4 GB RAM, a QEMU console screen and pause/resume/stop over the loopback monitor; 0.8.0 hands the QEMU x86-64 test engine the staged edk2 UEFI firmware through pflash with a writable boot-entry store and adds a SeaBIOS picker; 0.7.0 gives the QEMU x86-64 test engine an installer ISO drive and a sparse writable disk; 0.6.3 makes an attached ISO the boot medium on the custom-OS page and lets existing machines switch to booting their disc; 0.6.2 catches a fault in translated code and falls back to the interpreter, logs fatal signals, and guards large boot files and saved states; 0.6.1 keeps the interpreter on iOS 18.4+, checks RAM and logs engine starts; 0.6.0 embeds UTM SE's QEMU x86-64 engine as a TCI test build; 0.5.0 adds a machine overview and saved states.">
+<meta name="description" content="What changed in each iVM release: 0.10.0 adds one-tap OS tiles (Alpine Linux, Debian, OpenBSD) with pinned size and SHA-256 checks and moves the QEMU test screen onto the shared MachineSession control path; 0.9.0 puts x86-64 machines on QEMU behind MachineSession and the create flow, with 512 MB–4 GB RAM, a QEMU console screen and pause/resume/stop over the loopback monitor; 0.8.0 hands the QEMU x86-64 test engine the staged edk2 UEFI firmware through pflash with a writable boot-entry store and adds a SeaBIOS picker; 0.7.0 gives the QEMU x86-64 test engine an installer ISO drive and a sparse writable disk; 0.6.3 makes an attached ISO the boot medium on the custom-OS page and lets existing machines switch to booting their disc; 0.6.2 catches a fault in translated code and falls back to the interpreter, logs fatal signals, and guards large boot files and saved states; 0.6.1 keeps the interpreter on iOS 18.4+, checks RAM and logs engine starts; 0.6.0 embeds UTM SE's QEMU x86-64 engine as a TCI test build; 0.5.0 adds a machine overview and saved states.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -22,6 +22,39 @@
       <h1>Changelog</h1>
       <p class="lede">Every release is a tag, built and tested by CI. Nothing here was uploaded by hand.</p>
     </header>
+
+    <h2 id="v0100">0.10.0 — OS tiles: one tap to a free OS</h2>
+    <p><strong>Released 26 December 2026.</strong> 0.9.0 made an x86-64 machine a real library machine, but you
+    still had to find, download and attach an ISO yourself. This release adds <strong>OS tiles</strong>: a short
+    list of free systems that iVM fetches, checks and boots in one tap. The QEMU control path also has one home
+    now: the About test screen runs through <code>MachineSession</code>, the same path as a library machine. The
+    first run on a physical device is still to be confirmed.</p>
+    <ul>
+      <li><strong>OS tiles.</strong> The library toolbar (grid icon) and the empty library now open <strong>OS
+      tiles</strong>: Alpine Linux 3.21.3 (standard), Debian GNU/Linux 13.7.0 (netinst, from the Debian archive) and
+      OpenBSD 8.0 (amd64 install). Each card shows its size, RAM, disk and firmware (BIOS/SeaBIOS).</li>
+      <li><strong>Pinned downloads.</strong> Every tile pins a versioned HTTPS URL, the exact ISO byte count and its
+      SHA-256. The download shows its progress in the tile's card and can be cancelled; closing the sheet stops it,
+      and the tile refuses to start when the phone lacks room for the ISO plus a 128 MB margin. The file is checked
+      for size and SHA-256 before use: a mirror that serves a different file is refused with a message, not booted.</li>
+      <li><strong>One tap to a running machine.</strong> A finished download becomes an x86-64 Emulate machine in the
+      library (<code>disc.img</code> is the ISO, <code>disk.img</code> a sparse disk, RAM and firmware from the
+      tile) and its console opens at once, starting QEMU. If QEMU has already started this app launch, the tile
+      buttons are disabled with the reason.</li>
+      <li><strong>What the tiles do not do.</strong> The guests have no network adapter and QEMU runs on its TCI
+      interpreter, so boot and installs are slow; Debian's netinst ISO installs only the base system without a
+      network. Windows, macOS and other systems that forbid free copies stay in the create flow. FreeDOS and
+      KolibriOS publish only compressed archives (ZIP and 7z), so they are not tiles: unpack the ISO and attach it in
+      the create flow. The engine's first run on a phone is still to be confirmed.</li>
+      <li><strong>One QEMU control path.</strong> About → x86 engine test now runs QEMU through
+      <code>MachineSession</code>: the memory check, the once-per-launch rule, the VNC connect and retry loop and
+      the silent-frame watch live in one place, and both QEMU screens share one key bar. The spike-only
+      <code>QEMUEngine.start(iso:disk:firmware:uefiVars:)</code> overload is gone.</li>
+      <li><strong>What the spike no longer does.</strong> The test screen uses the session's Pause/Resume/Stop
+      controls and its silent-frame reconnects instead of its own; nothing else about the engine changed.</li>
+      <li><strong>Version 0.10.0, build 29.</strong> The RV32 engine, Teleoperate and the x86-64 machine type are
+      otherwise unchanged from 0.9.0.</li>
+    </ul>
 
     <h2 id="v090">0.9.0 — x86-64 machines in the library</h2>
     <p><strong>Released 26 December 2026.</strong> 0.8.0 gave the x86 engine test its UEFI firmware. This
@@ -554,7 +587,7 @@ invalidates the block cache, and a failed mapping stops the engine asking again 
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

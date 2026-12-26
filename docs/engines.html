@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engines &amp; modes · iVM docs</title>
-<meta name="description" content="What executes the guest in iVM 0.9.0: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
+<meta name="description" content="What executes the guest in iVM 0.10.0: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
     (<code>lr.w</code>/<code>sc.w</code> and the amos), so the RV32IMA name is literal. The demo firmware still spends its life polling a UART, so none of
     that shows up in its speed — but a guest that computes now gets the right answers.</p>
 
-    <h2 id="qemu">The x86-64 engine (QEMU: 0.6.0 engine; drives 0.7.0; UEFI 0.8.0; machines 0.9.0)</h2>
+    <h2 id="qemu">The x86-64 engine (QEMU: 0.6.0 engine; drives 0.7.0; UEFI 0.8.0; machines 0.9.0; OS tiles 0.10.0)</h2>
     <p>0.6.0 brings a second guest architecture into the app. UTM SE's QEMU x86-64 framework is loaded into the
     app process and started on its own thread; it runs QEMU's <strong>TCI</strong> (threaded interpreter), so it
     needs no JIT entitlement. 0.7.0 attached the installer ISO drive and the writable virtual disk, 0.8.0 handed
@@ -73,7 +73,10 @@
     QEMU's VGA output drawn through iVM's RFB client, with the key bar, modifiers, the iOS keyboard and pointer
     input. Pause, Resume and Stop send the monitor commands above. Logs go to the machine's
     <code>qemu.log</code> and <code>qemu-serial.log</code>. Saved states are not available (snapshots are
-    RV32-only), the guest has no network adapter, and the engine runs only under TCI, so installers are slow.</p>
+    RV32-only), the guest has no network adapter, and the engine runs only under TCI, so installers are slow.
+    Since 0.10.0 the library's <a href="machines.html#tiles">OS tiles</a> wrap three free BIOS ISOs — Alpine Linux
+    3.21.3, Debian GNU/Linux 13.7.0 and OpenBSD 8.0 — in this same machine type after checking each file's exact
+    byte count and SHA-256.</p>
     <p>The same engine is also reachable as a test door from <strong>About → x86 engine test (spike)</strong>. The screen opens on <strong>Boot media</strong>:
     choose an installer ISO, create a disk, pick <strong>UEFI (EDK2)</strong> or <strong>BIOS (SeaBIOS)</strong>,
     then tap <strong>Start engine</strong>. With no media, SeaBIOS reports “No bootable device” and UEFI ends in
@@ -87,8 +90,9 @@
     installers are therefore slow and not confirmed to finish setup. QEMU can only be launched once per app
     launch: an x86-64 machine that has started cannot restart (close and reopen iVM), and the spike's media and
     firmware are fixed after Start. Leaving a QEMU screen disconnects the view, and reopening it reconnects to the
-    running engine. The spike screen and the QEMU console use the same <code>MachineSession</code> control path for
-    starting QEMU, retrying the VNC connection and the key bar. If QEMU calls <code>exit()</code> on its own thread, an exit guard records it and ends only
+    running engine. Since 0.10.0 the spike screen runs through <code>MachineSession</code> like the console, so
+    both QEMU screens share one control path: the memory check, the once-per-launch rule, VNC retries, the
+    silent-frame watch and one key bar. If QEMU calls <code>exit()</code> on its own thread, an exit guard records it and ends only
     that thread, so iVM stays open.</p>
     <p>The framework and firmware are staged at build time from a pinned UTM SE 5.0.9-2 IPA
     (<code>Tools/fetch_qemu_ios.sh</code>). QEMU is GPLv2: the combined IPA is a GPLv2 work, iVM's own source stays
@@ -299,7 +303,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

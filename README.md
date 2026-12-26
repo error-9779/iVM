@@ -87,6 +87,15 @@ iVM takes the honest interpreter route from the start and owns it:
   `disk.img`, `efivars.fd`, `qemu.log`, `qemu-serial.log`. Limits: no network adapter (`-nic none`),
   no saved states (snapshots stay RV32-only), QEMU starts only once per app launch (so a started
   machine cannot restart), and the first run on a physical device is still to be confirmed.
+- **OS tiles** — since 0.10.0 the library toolbar (grid icon) and the empty library open **OS tiles**:
+  Alpine Linux 3.21.3 (256,901,120 bytes), Debian GNU/Linux 13.7.0 netinst from the Debian archive
+  (792,723,456 bytes) and OpenBSD 8.0 (832,565,248 bytes). Each tile pins a versioned HTTPS URL, the
+  exact byte count and SHA-256; one tap downloads with progress and Cancel in the tile's card, checks
+  size and hash, moves the ISO to `disc.img`, makes a sparse `disk.img` and builds an x86-64 Emulate
+  machine (BIOS/SeaBIOS, tile RAM), then opens its console and starts QEMU. A wrong size or hash is
+  refused with a message and the half-made machine is deleted; closing the sheet cancels a download;
+  the buttons stop when QEMU has already started this launch. FreeDOS and KolibriOS publish only
+  archives (ZIP and 7z), so they are not tiles; Windows and macOS stay in the create flow.
 - **x86 engine test (QEMU)** — since 0.6.0 the device build embeds UTM SE's QEMU x86-64 engine
   (TCI interpreter, no JIT) behind About → x86 engine test. Since 0.7.0 the test screen attaches an
   installer ISO as a read-only IDE CD and a sparse writable disk (512 MB / 2 GB / 4 GB) as a raw IDE
@@ -94,7 +103,9 @@ iVM takes the honest interpreter route from the start and owns it:
   `efivars.fd`; press Esc for its boot manager), adds no NIC (`-nic none`), and shows QEMU's loopback VNC
   server through iVM's RFB client. Since 0.8.0 it hands QEMU the staged edk2 UEFI firmware through pflash, with a
   writable settings file (`efivars.fd`) that keeps UEFI boot entries, or SeaBIOS for BIOS-era media.
-  It remains as a test door to the same engine and control path with 512 MB of RAM; a device run is still to be confirmed.
+  Since 0.10.0 the test screen itself runs through `MachineSession`, so one control path (memory check,
+  once-per-launch rule, VNC retries, silent-frame watch, one key bar) serves both it and the QEMU console.
+  It remains as a test door to the same engine with 512 MB of RAM; a device run is still to be confirmed.
 - **JIT** — RV32IMA basic blocks compiled to ARM64 and executed from executable memory, with
   the interpreter as the fallback and the oracle. Needs `get-task-allow` plus StikDebug; enabling
   it while a machine runs installs the translator between slices. The engine strip always says
@@ -151,6 +162,8 @@ iVM/
   Models/         MachineSpec, CreateDraft (wizard rules), VirtualMachine, VMLibrary
                   SnapshotStore — saved-state files and their index
                   RemoteCredentialStore — VNC passwords in the Keychain
+                  OSTile — pinned free ISO tiles (Alpine, Debian, OpenBSD); OSTileInstaller — download,
+                  size/SHA-256 check, machine build
   Engine/
     Core/         RV32Machine — RV32IMA CPU, bus, UART, timer, disc device
                   DiscImage — ISO 9660 + El Torito parser, boot-image architecture
@@ -165,8 +178,8 @@ iVM/
   Remote/         RFBProtocol, RFBFramebuffer, RFBDes, RFBTransport, RFBKeysym
                   RemoteSession + RemoteProbe
   Views/          Library, MachineOverview (system, media, snapshots, Start),
-                  CreateMachine (five pages), Console, QEMUConsoleScreen, ControlTips,
-                  RemoteDesktop, MachineSettings, KeyCapture, About
+                  CreateMachine (five pages), Console, QEMUConsoleScreen, QEMUSpikeView,
+                  OSTilesView, ControlTips, RemoteDesktop, MachineSettings, KeyCapture, About
 ```
 
 `MachineSession` is engine-agnostic on purpose: it owns the state machine every view reads. RV32
@@ -253,6 +266,10 @@ different RV32I image — the tool checks that it still boots before it writes t
 0. ~~x86-64 machines on QEMU~~ — **shipped in 0.9.0**: the engine behind `MachineSession` and the
    create flow, with 512 MB–4 GB of RAM, an installer ISO, a sparse disk, UEFI or SeaBIOS firmware
    and a QEMU console. A device run is still to be confirmed.
+0b. ~~OS tiles~~ — **shipped in 0.10.0**: Alpine Linux 3.21.3, Debian 13.7.0 and OpenBSD 8.0 download
+   from pinned URLs with an exact size and SHA-256 check, then boot as x86-64 machines in one tap; the
+   About test screen now shares the same `MachineSession` control path. A device run is still to be
+   confirmed.
 1. ~~Snapshot and restore machine state~~ — **shipped in 0.5.0**: registers, CSRs, timer and RAM to
    `snapshots/<uuid>.ivms`, restored paused. A saved machine survives force-quitting the app.
 2. A measured interpreter: pre-decoded words, threaded dispatch, registers in locals.

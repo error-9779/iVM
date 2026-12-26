@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What it can't do · iVM docs</title>
-<meta name="description" content="The honest capability matrix for iVM 0.9.0: ISA coverage, the ARM64 translator on iOS before 18.4 with a fault guard, x86-64 machines on the QEMU TCI engine with 512 MB–4 GB RAM, missing devices, no networking, saved states RV32-only, no ARM64 engine.">
+<meta name="description" content="The honest capability matrix for iVM 0.10.0: ISA coverage, the ARM64 translator on iOS before 18.4 with a fault guard, x86-64 machines on the QEMU TCI engine with 512 MB–4 GB RAM, missing devices, no networking, saved states RV32-only, no ARM64 engine.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -39,12 +39,13 @@
           <tr><td>Timer interrupt</td><td class="yes">yes</td><td><code>mtime</code> / <code>mtimecmp</code> at <code>0x0200_0000</code></td></tr>
           <tr><td>Read-only disc</td><td class="yes">yes</td><td>ISO 9660 and raw sectors through a 2048-byte window</td></tr>
           <tr><td>Writable disk (virtio-blk)</td><td class="no">no</td><td>No block device a kernel can drive</td></tr>
-          <tr><td>Networking</td><td class="no">no</td><td>No NIC model, no host bridge</td></tr>
+          <tr><td>Networking</td><td class="no">no</td><td>No NIC model, no host bridge. No guest gets a network adapter (<code>-nic none</code>); the app itself only downloads an ISO over HTTPS when you tap an OS tile</td></tr>
           <tr><td>Framebuffer / GPU</td><td class="no">no</td><td>Text console only</td></tr>
           <tr><td>Attach and read an ISO</td><td class="yes">yes</td><td>Parsed, mounted read-only, readable by the guest</td></tr>
           <tr><td>Boot an ISO</td><td class="part">RV32, or x86-64 on QEMU</td><td>On RV32, an El Torito image built for RV32IMA boots — flat code, or the ELF32 kernel itself, flattened at boot. The boot image's header decides: an ELF for another machine, a PE/COFF x86-64 image or a UEFI application is identified and <strong>refused before it runs</strong>, as is a Windows or Linux medium whose entry is a flat BIOS stub. An unidentified flat image is attempted interpreter-only, with the silent-boot stop. Since 0.9.0 the create flow also builds <strong>x86-64 (QEMU)</strong> machines: their installer ISO is attached as a read-only IDE CD on a q35 PC, with a sparse writable disk, edk2 UEFI or SeaBIOS firmware and 512 MB–4 GB of RAM — see <a href="engines.html#iso">ISO boot</a></td></tr>
           <tr><td>Linux / Windows guests</td><td class="part">x86-64 machines, device run unconfirmed</td><td>The RV32 engine is RV32IMA and refuses PC media before it runs. Since 0.9.0 an x86-64 machine created in the flow runs on QEMU's TCI interpreter with 512 MB–4 GB of RAM (default 2 GB), UEFI (edk2) or SeaBIOS firmware, a read-only installer ISO and a sparse writable disk. It has no network adapter, no saved states, no JIT and no confirmed device run, and Windows 11 also requires TPM 2.0 and Secure Boot, which the machine does not provide; modern desktop installers are slow and not expected to finish setup reliably. <a href="engines.html#teleoperate">Teleoperate</a> drives a real PC instead</td></tr>
           <tr><td>QEMU x86-64 TCI engine</td><td class="part">x86-64 machine, 0.9.0; device run unconfirmed</td><td>UTM SE's QEMU <code>qemu-x86_64-softmmu.framework</code> runs in-process on a dedicated thread, TCI interpreter only (no JIT). Since 0.9.0 it sits behind <code>MachineSession</code>: the create flow's <strong>x86-64 (QEMU)</strong> machine has 512 MB–4 GB of RAM (default 2 GB), an installer ISO as a read-only IDE CD, a sparse writable disk (512 MB / 2 GB / 4 GB), UEFI (edk2 pflash with <code>efivars.fd</code>) or SeaBIOS firmware, and a QEMU console (QEMU's VGA output over loopback VNC, with key bar and keyboard). Pause, Resume and Stop send QEMU's HMP <code>stop</code>/<code>cont</code>/<code>quit</code> over a loopback monitor socket. No networking (<code>-nic none</code>), no Secure Boot or TPM, no saved states. CI compiles and unit-tests the wiring on the simulator, where QEMU itself is skipped; the run on a physical device is still to be confirmed. One launch per app launch; needs a signer that re-signs its 22 nested frameworks. A test screen in About runs the same engine with 512 MB</td></tr>
+          <tr><td>OS tiles</td><td class="part">Alpine Linux 3.21.3, Debian 13.7.0, OpenBSD 8.0; device run unconfirmed</td><td>Since 0.10.0 the library's OS tiles sheet downloads a pinned, versioned ISO over HTTPS, checks its exact byte count and SHA-256, builds an x86-64 Emulate machine (<code>disc.img</code>, sparse <code>disk.img</code>, BIOS/SeaBIOS, tile RAM) and opens its console. Unit-tested on the simulator, where QEMU itself is skipped. The guests have no network adapter, Debian's netinst installs only the base system offline, FreeDOS and KolibriOS (archives only) and Windows/macOS are not tiles</td></tr>
           <tr><td>ARM64 / x86-64 guests from the create flow</td><td class="part">x86-64 only</td><td>Since 0.9.0 the create flow builds x86-64 machines on QEMU (Emulate → <strong>x86-64 (QEMU)</strong>); attaching a PC installer ISO on an RV32 draft moves it there. ARM64 has no engine and stays disabled with its reason</td></tr>
           <tr><td>Snapshots / save state</td><td class="yes">yes, 0.5.0 · RV32 only</td><td>RV32 machines write registers, CSRs, the timer and RAM to <code>snapshots/&lt;uuid&gt;.ivms</code> and restore paused. A machine can be force-quit and brought back; a corrupt or newer-format file is refused, and RAM must match the machine. x86-64 machines on QEMU have no saved states: QEMU owns their CPU and RAM</td></tr>
           <tr><td>Multiple vCPUs</td><td class="no">no</td><td>One thread, one core, by design</td></tr>
@@ -116,7 +117,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

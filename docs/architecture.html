@@ -145,7 +145,11 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
     QEMU's published state, connects its <code>RemoteSession</code> to the loopback VNC server with retries, and
     sends HMP <code>stop</code>, <code>cont</code> and <code>quit</code> over the loopback monitor for Pause,
     Resume and Stop. The QEMU console draws the screen; the About → x86 engine test screen uses the same engine
-    and the same session control path with a short launch of 512 MB, and both screens share one key bar.</p>
+    and the same session control path with a short launch of 512 MB, and both screens share one key bar. Since
+    0.10.0 the spike runs through <code>MachineSession</code> itself (one launch entry, VNC retries and the
+    silent-frame watch in the session), and the OS tiles (<code>OSTile</code>, <code>OSTileInstaller</code>) build
+    the same x86-64 machine type: the tile's ISO is moved to <code>disc.img</code>, a sparse <code>disk.img</code>
+    is created, and the new machine's console starts QEMU.</p>
     <p>QEMU is told <code>-machine q35 -accel tcg -cpu max -smp 1 -m &lt;MB&gt; -display none -vnc 127.0.0.1:1
     -monitor tcp:127.0.0.1:5902,server=on,wait=off -nic none</code>, with the staged firmware directory, the boot
     menu, and a serial file (<code>Documents/qemu-serial.log</code> for the spike; the machine's folder for a
@@ -223,7 +227,7 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
 </div>
 
 <footer class="foot">
-  <span>iVM 0.9.0 · MIT</span>
+  <span>iVM 0.10.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>
