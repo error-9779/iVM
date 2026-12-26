@@ -35,7 +35,7 @@ enum OSTileError: LocalizedError, Equatable {
 ///
 /// Network and file work stay off the main queue; `phase`, `tile` and
 /// `machine` are published on the main queue for the tiles screen.
-final class OSTileInstaller: NSObject, ObservableObject {
+final class OSTileInstaller: NSObject, ObservableObject, URLSessionDownloadDelegate {
     enum Phase: Equatable {
         case idle
         case downloading(receivedBytes: Int64, expectedBytes: Int64)
