@@ -5,19 +5,67 @@ import UIKit
 /// The x86 engine spike: starts UTM's QEMU in-process with the chosen installer
 /// ISO and virtual disk, then draws the local VNC server it exposes through
 /// iVM's own RFB client.
+///
+/// QEMU runs behind `MachineSession`, the same control path an x86-64 library
+/// machine uses: the session checks the memory budget and the once-per-launch
+/// rule, starts QEMU, mirrors its state, connects and retries the loopback VNC
+/// link, and watches for a silent VNC session. The screen adds only the Boot
+/// media picker, a short 512 MB launch and the log panel.
 struct QEMUSpikeView: View {
+    /// One session per visit, kept by SwiftUI. `QEMUSpikeScreen` reads its
+    /// `RemoteSession` from this same instance, so a body re-evaluation never
+    /// observes a discarded session.
+    @StateObject private var session = QEMUSpikeView.makeSession()
+
+    var body: some View {
+        QEMUSpikeScreen(session: session)
+    }
+
+    /// The launch for this run: the media and firmware picked on the Boot
+    /// media panel, 512 MB of RAM, and the spike's own log files at the top of
+    /// `Documents/`. QEMU reads them once, when `qemu_init` runs.
+    private static func makeSession() -> MachineSession {
+        let media = QEMUSpikeMedia.shared
+        return MachineSession(
+            specProvider: {
+                var spec = MachineSpec()
+                spec.mode = .emulate
+                spec.architecture = .x86_64
+                spec.memoryMB = 512
+                spec.firmware = media.firmware
+                return spec
+            },
+            bootImage: { nil },
+            qemuLaunch: {
+                QEMUEngine.Launch(
+                    name: "iVM x86 engine spike",
+                    memoryMB: 512,
+                    iso: media.attachedISOURL,
+                    disk: media.attachedDiskURL,
+                    firmware: media.firmware,
+                    uefiVars: media.firmware == .uefi ? media.varsURL : nil,
+                    logDirectory: nil
+                )
+            }
+        )
+    }
+}
+
+/// The spike's screen, observing the session kept by `QEMUSpikeView`.
+private struct QEMUSpikeScreen: View {
     @ObservedObject private var engine = QEMUEngine.shared
     @ObservedObject private var media = QEMUSpikeMedia.shared
-    @StateObject private var remote = RemoteSession()
+    @ObservedObject private var session: MachineSession
+    @ObservedObject private var remote: RemoteSession
     @State private var log = ""
     @State private var keyboardTrigger = 0
     @State private var keyboardUp = false
     @State private var modifiers: Set<RemoteModifier> = []
-    @State private var silentTicks = 0
-    @State private var silentReconnects = 0
-    /// Bumped whenever a new connection chain starts or the screen leaves, so
-    /// an old delayed retry cannot open a session nobody can see.
-    @State private var connectionGeneration = 0
+
+    init(session: MachineSession) {
+        _session = ObservedObject(wrappedValue: session)
+        _remote = ObservedObject(wrappedValue: session.remote)
+    }
 
     var body: some View {
         ZStack {
@@ -27,7 +75,7 @@ struct QEMUSpikeView: View {
                 if engine.hasStarted {
                     screen
                     if remote.state.isConnected {
-                        keyBar
+                        QEMUKeyBar(remote: remote, modifiers: $modifiers)
                     }
                 } else {
                     QEMUSpikeMediaPanel(media: media)
@@ -66,16 +114,15 @@ struct QEMUSpikeView: View {
             // already running. QEMU starts only from the Start button, so the
             // media can be chosen before it reads its command line.
             if engine.hasStarted {
-                connectWithRetry()
+                session.connectScreen()
             }
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
-            log = engine.logTail()
-            watchForSilentFrame()
+            log = session.qemuLogTail()
+            session.screenTick()
         }
         .onDisappear {
-            connectionGeneration += 1
-            remote.disconnect()
+            session.disconnectScreen()
         }
     }
 
@@ -86,10 +133,11 @@ struct QEMUSpikeView: View {
             Circle()
                 .fill(engine.state.isRunning ? Theme.mint : Color.orange)
                 .frame(width: 7, height: 7)
-            Text(engine.state.label)
+            Text(statusText)
                 .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.consoleText)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if remote.state.isConnected {
                 Text("VNC \(remote.sizeText)")
@@ -100,6 +148,15 @@ struct QEMUSpikeView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .background(Color.black.opacity(0.35))
+    }
+
+    /// The session's halt reason when it has one (the memory budget check or
+    /// QEMU's failure mirrored by the session); otherwise QEMU's own label.
+    private var statusText: String {
+        if case .halted(let reason) = session.state {
+            return reason
+        }
+        return engine.state.label
     }
 
     // MARK: - Screen
@@ -133,92 +190,15 @@ struct QEMUSpikeView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
                 if engine.state.isRunning {
-                    Button("Connect the screen") { connect() }
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.mint)
+                    Button(remote.state.isBusy ? "Connecting…" : "Connect the screen") {
+                        session.reconnectScreen()
+                    }
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Theme.mint)
+                    .disabled(remote.state.isBusy)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    // MARK: - Keys
-
-    /// SeaBIOS's boot menu is keyboard-driven, so pointer input alone cannot
-    /// answer "Press ESC". The key bar sends the special keys the RFB client
-    /// already supports, with the latched modifiers applied to each press.
-    private var keyBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
-                ForEach(RemoteModifier.ordered) { modifier in
-                    Button {
-                        if modifiers.contains(modifier) {
-                            modifiers.remove(modifier)
-                        } else {
-                            modifiers.insert(modifier)
-                        }
-                    } label: {
-                        Text(modifier.label)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(modifiers.contains(modifier) ? Color.black.opacity(0.85) : Theme.consoleText.opacity(0.9))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(
-                                modifiers.contains(modifier) ? Theme.mint : Color.white.opacity(0.06),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(modifier.name)
-                }
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.10))
-                    .frame(width: 1, height: 20)
-                    .padding(.horizontal, 2)
-
-                key("esc", RemoteKeysym.escape)
-                key("tab", RemoteKeysym.tab)
-                key("⌫", RemoteKeysym.backspace)
-                key("del", RemoteKeysym.delete)
-                key("⏎", RemoteKeysym.return)
-                key("←", RemoteKeysym.left)
-                key("↑", RemoteKeysym.up)
-                key("↓", RemoteKeysym.down)
-                key("→", RemoteKeysym.right)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-        }
-        .background(Theme.consoleChrome.opacity(0.75))
-    }
-
-    private func key(_ label: String, _ keysym: UInt32) -> some View {
-        Button {
-            remote.sendKey(keysym: keysym, modifiers: modifiers)
-        } label: {
-            Text(label)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.consoleText.opacity(0.9))
-                .padding(.horizontal, 11)
-                .padding(.vertical, 7)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func toggleKeyboard() {
-        if keyboardUp {
-            UIApplication.shared.sendAction(
-                #selector(UIResponder.resignFirstResponder),
-                to: nil,
-                from: nil,
-                for: nil
-            )
-            keyboardUp = false
-        } else {
-            keyboardTrigger += 1
-            keyboardUp = true
         }
     }
 
@@ -237,7 +217,7 @@ struct QEMUSpikeView: View {
                 .disabled(engine.hasStarted || media.isBusy)
 
                 Button {
-                    connect()
+                    session.reconnectScreen()
                 } label: {
                     Label("Connect", systemImage: "rectangle.connected.to.line.below")
                         .frame(maxWidth: .infinity)
@@ -297,86 +277,24 @@ struct QEMUSpikeView: View {
         media.errorMessage = nil
         // UEFI needs its writable settings file before qemu_init opens it.
         if media.firmware == .uefi, !media.prepareVarsStore() { return }
-        connectionGeneration += 1
-        engine.start(
-            iso: media.attachedISOURL,
-            disk: media.attachedDiskURL,
-            firmware: media.firmware,
-            uefiVars: media.firmware == .uefi ? media.varsURL : nil
-        )
-        // qemu_init loads the engine and initializes the VNC server before
-        // the main loop. Retry until the socket answers instead of showing
-        // one connection refusal.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            connectWithRetry()
-        }
+        // The session starts QEMU with the media above and connects the screen
+        // with its own VNC retry once the engine reports it is running.
+        session.start()
     }
 
-    private func connectWithRetry(attempt: Int = 0) {
-        guard attempt < 30, remote.frame == nil else { return }
-        if engine.state == .starting {
-            retryLater(attempt: attempt, generation: connectionGeneration)
-            return
+    private func toggleKeyboard() {
+        if keyboardUp {
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder),
+                to: nil,
+                from: nil,
+                for: nil
+            )
+            keyboardUp = false
+        } else {
+            keyboardTrigger += 1
+            keyboardUp = true
         }
-        guard engine.state.isRunning else { return }
-        guard !remote.state.isBusy else {
-            retryLater(attempt: attempt, generation: connectionGeneration)
-            return
-        }
-        connectionGeneration += 1
-        let generation = connectionGeneration
-        remote.connect(engine.target)
-        retryLater(attempt: attempt, generation: generation)
-    }
-
-    private func retryLater(attempt: Int, generation: Int) {
-        guard attempt < 30 else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            // A newer chain, or leaving the screen, invalidates this one.
-            guard generation == connectionGeneration, remote.frame == nil else { return }
-            if engine.state == .starting {
-                // QEMU is still initializing. Count this poll too, so a stuck
-                // qemu_init cannot keep the screen waiting forever.
-                retryLater(attempt: attempt + 1, generation: generation)
-                return
-            }
-            guard engine.state.isRunning else { return }
-            if remote.state.isBusy {
-                retryLater(attempt: attempt + 1, generation: generation)
-            } else if case .failed = remote.state {
-                connectWithRetry(attempt: attempt + 1)
-            } else if remote.state == .idle {
-                connectWithRetry(attempt: attempt + 1)
-            }
-        }
-    }
-
-    /// A connected VNC session can still send no pixels (a lost first update).
-    /// Reconnect a few times before leaving the manual Connect button.
-    private func watchForSilentFrame() {
-        guard engine.state.isRunning, remote.state.isConnected else {
-            silentTicks = 0
-            return
-        }
-        guard remote.frame == nil else {
-            silentTicks = 0
-            silentReconnects = 0
-            return
-        }
-        silentTicks += 1
-        guard silentTicks >= 10, silentReconnects < 3 else { return }
-        silentTicks = 0
-        silentReconnects += 1
-        remote.disconnect()
-        connect()
-    }
-
-    private func connect() {
-        guard engine.state.isRunning else { return }
-        connectionGeneration += 1
-        let generation = connectionGeneration
-        remote.connect(engine.target)
-        retryLater(attempt: 0, generation: generation)
     }
 }
 

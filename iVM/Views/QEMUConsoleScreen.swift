@@ -21,8 +21,6 @@ struct QEMUConsoleScreen: View {
     @State private var showingEngineInfo = false
     @State private var showingLog = false
     @State private var modifiers: Set<RemoteModifier> = []
-    @State private var silentTicks = 0
-    @State private var silentReconnects = 0
     /// The console no longer powers a machine on just because it was opened:
     /// only a console reached through the overview starts a stopped machine.
     private let startsAutomatically: Bool
@@ -57,7 +55,7 @@ struct QEMUConsoleScreen: View {
                     .background(Color.orange.opacity(0.12))
                 }
                 if remote.state.isConnected {
-                    keyBar
+                    QEMUKeyBar(remote: remote, modifiers: $modifiers)
                 }
             }
 
@@ -166,7 +164,7 @@ struct QEMUConsoleScreen: View {
             }
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
-            watchForSilentFrame()
+            session.screenTick()
         }
         .onDisappear {
             // The machine keeps running; only the picture stops. Coming back
@@ -299,90 +297,6 @@ struct QEMUConsoleScreen: View {
             return "Waiting for QEMU's first frame"
         }
         return "QEMU is starting. The screen connects as soon as its VNC server answers."
-    }
-
-    // MARK: - Keys
-
-    /// Installers and UEFI menus are keyboard-driven, so the key bar sends the
-    /// special keys the RFB client supports, with latched modifiers applied to
-    /// each press.
-    private var keyBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
-                ForEach(RemoteModifier.ordered) { modifier in
-                    Button {
-                        if modifiers.contains(modifier) {
-                            modifiers.remove(modifier)
-                        } else {
-                            modifiers.insert(modifier)
-                        }
-                    } label: {
-                        Text(modifier.label)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(modifiers.contains(modifier) ? Color.black.opacity(0.85) : Theme.consoleText.opacity(0.9))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(
-                                modifiers.contains(modifier) ? Theme.mint : Color.white.opacity(0.06),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(modifier.name)
-                }
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.10))
-                    .frame(width: 1, height: 20)
-                    .padding(.horizontal, 2)
-
-                key("esc", RemoteKeysym.escape)
-                key("tab", RemoteKeysym.tab)
-                key("⌫", RemoteKeysym.backspace)
-                key("del", RemoteKeysym.delete)
-                key("⏎", RemoteKeysym.return)
-                key("←", RemoteKeysym.left)
-                key("↑", RemoteKeysym.up)
-                key("↓", RemoteKeysym.down)
-                key("→", RemoteKeysym.right)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-        }
-        .background(Theme.consoleChrome.opacity(0.75))
-    }
-
-    private func key(_ label: String, _ keysym: UInt32) -> some View {
-        Button {
-            remote.sendKey(keysym: keysym, modifiers: modifiers)
-        } label: {
-            Text(label)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.consoleText.opacity(0.9))
-                .padding(.horizontal, 11)
-                .padding(.vertical, 7)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// A connected VNC session can still send no pixels (a lost first update).
-    /// Reconnect a few times before leaving the manual button to the user.
-    private func watchForSilentFrame() {
-        guard session.state.isRunning || session.state.isPaused, remote.state.isConnected else {
-            silentTicks = 0
-            return
-        }
-        guard remote.frame == nil else {
-            silentTicks = 0
-            silentReconnects = 0
-            return
-        }
-        silentTicks += 1
-        guard silentTicks >= 10, silentReconnects < 3 else { return }
-        silentTicks = 0
-        silentReconnects += 1
-        session.reconnectScreen()
     }
 }
 

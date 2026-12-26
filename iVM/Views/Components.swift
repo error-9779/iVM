@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Small shared pieces: the status dot, the spec chips and the empty state.
+/// Small shared pieces: the status dot, the spec chips, the QEMU key bar and
+/// the empty state.
 struct StatusDot: View {
     let state: MachineSession.State
 
@@ -123,5 +124,73 @@ struct SectionTitle: View {
             .foregroundStyle(.tertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
+    }
+}
+
+/// The key bar shared by the QEMU console and the x86 engine test screen.
+/// Installers and UEFI menus are keyboard-driven, so it sends the special keys
+/// the RFB client supports, with latched modifiers applied to each press.
+struct QEMUKeyBar: View {
+    let remote: RemoteSession
+    @Binding var modifiers: Set<RemoteModifier>
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 7) {
+                ForEach(RemoteModifier.ordered) { modifier in
+                    Button {
+                        if modifiers.contains(modifier) {
+                            modifiers.remove(modifier)
+                        } else {
+                            modifiers.insert(modifier)
+                        }
+                    } label: {
+                        Text(modifier.label)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(modifiers.contains(modifier) ? Color.black.opacity(0.85) : Theme.consoleText.opacity(0.9))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(
+                                modifiers.contains(modifier) ? Theme.mint : Color.white.opacity(0.06),
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(modifier.name)
+                }
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.10))
+                    .frame(width: 1, height: 20)
+                    .padding(.horizontal, 2)
+
+                key("esc", RemoteKeysym.escape)
+                key("tab", RemoteKeysym.tab)
+                key("⌫", RemoteKeysym.backspace)
+                key("del", RemoteKeysym.delete)
+                key("⏎", RemoteKeysym.return)
+                key("←", RemoteKeysym.left)
+                key("↑", RemoteKeysym.up)
+                key("↓", RemoteKeysym.down)
+                key("→", RemoteKeysym.right)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+        }
+        .background(Theme.consoleChrome.opacity(0.75))
+    }
+
+    private func key(_ label: String, _ keysym: UInt32) -> some View {
+        Button {
+            remote.sendKey(keysym: keysym, modifiers: modifiers)
+        } label: {
+            Text(label)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(Theme.consoleText.opacity(0.9))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }

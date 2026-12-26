@@ -87,7 +87,8 @@
     installers are therefore slow and not confirmed to finish setup. QEMU can only be launched once per app
     launch: an x86-64 machine that has started cannot restart (close and reopen iVM), and the spike's media and
     firmware are fixed after Start. Leaving a QEMU screen disconnects the view, and reopening it reconnects to the
-    running engine. If QEMU calls <code>exit()</code> on its own thread, an exit guard records it and ends only
+    running engine. The spike screen and the QEMU console use the same <code>MachineSession</code> control path for
+    starting QEMU, retrying the VNC connection and the key bar. If QEMU calls <code>exit()</code> on its own thread, an exit guard records it and ends only
     that thread, so iVM stays open.</p>
     <p>The framework and firmware are staged at build time from a pinned UTM SE 5.0.9-2 IPA
     (<code>Tools/fetch_qemu_ios.sh</code>). QEMU is GPLv2: the combined IPA is a GPLv2 work, iVM's own source stays

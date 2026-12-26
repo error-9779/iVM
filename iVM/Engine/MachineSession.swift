@@ -149,6 +149,11 @@ final class MachineSession: ObservableObject {
     private var qemuPaused = false
     /// Invalidates an old VNC reconnect loop for the QEMU screen.
     private var qemuScreenAttempts = 0
+    /// A connected VNC session can still send no pixels (a lost first update).
+    /// Both QEMU screens call `screenTick()` once a second; these count the
+    /// silent seconds and the automatic reconnects already tried.
+    private var silentTicks = 0
+    private var silentReconnects = 0
     /// QEMU has no second launch in one process; this is the sentence the
     /// session shows when someone asks it to start again.
     static let qemuOnceReason = "QEMU can start only once per app launch. Close and reopen iVM to start the machine again."
@@ -472,6 +477,8 @@ final class MachineSession: ObservableObject {
         lock.unlock()
         qemuPaused = false
         qemuScreenAttempts += 1
+        silentTicks = 0
+        silentReconnects = 0
         state = .running
         qemu.start(launch)
     }
@@ -493,28 +500,29 @@ final class MachineSession: ObservableObject {
             connectScreen()
         case .failed(let why):
             qemuPaused = false
-            qemuScreenAttempts += 1
-            remote.disconnect()
+            dropQEMUScreen()
             halt("QEMU: \(why)")
         case .exited:
             qemuPaused = false
-            qemuScreenAttempts += 1
-            remote.disconnect()
+            dropQEMUScreen()
             state = .stopped
         }
     }
 
     /// The last lines of this machine's QEMU log, for the QEMU console's log
-    /// sheet. Empty before QEMU has started or for a non-QEMU machine.
+    /// sheet and the x86 engine test screen's log panel. Empty before QEMU has
+    /// started or for a non-QEMU machine.
     func qemuLogTail() -> String {
         guard spec.architecture == .x86_64 else { return "" }
         return qemu.logTail()
     }
 
-    /// Reconnects the console's VNC view to QEMU's loopback server. Called
-    /// when QEMU reports it is running and by the screen's reconnect button.
+    /// Reconnects the QEMU screen's VNC view to QEMU's loopback server. Called
+    /// when QEMU reports it is running, when a screen opens and by the
+    /// screen's reconnect button. Both QEMU screens use this one path.
     func connectScreen() {
         guard spec.architecture == .x86_64, spec.mode == .emulate else { return }
+        silentTicks = 0
         qemuScreenAttempts += 1
         connectQEMUScreen(attempt: 0, token: qemuScreenAttempts)
     }
@@ -536,16 +544,46 @@ final class MachineSession: ObservableObject {
         }
     }
 
-    /// Drops the current VNC link and connects again; the screen's retry.
+    /// Drops the current VNC link and connects again; the screen's retry and
+    /// the silent-frame watch use it.
     func reconnectScreen() {
         remote.disconnect()
         connectScreen()
     }
 
-    /// Stops drawing QEMU's screen (when the console closes). The machine keeps
-    /// running; `connectScreen()` reconnects when the console opens again.
+    /// Stops drawing QEMU's screen (when the screen closes). The machine keeps
+    /// running; `connectScreen()` reconnects when the screen opens again.
     func disconnectScreen() {
+        dropQEMUScreen()
+    }
+
+    /// Called once a second by a QEMU screen. A connected VNC session can
+    /// still send no pixels (a lost first update), so reconnect a few times
+    /// before leaving the manual button to the user.
+    func screenTick() {
+        guard spec.architecture == .x86_64, spec.mode == .emulate,
+              qemu.state == .running, remote.state.isConnected else {
+            silentTicks = 0
+            return
+        }
+        guard remote.frame == nil else {
+            silentTicks = 0
+            silentReconnects = 0
+            return
+        }
+        silentTicks += 1
+        guard silentTicks >= 10, silentReconnects < 3 else { return }
+        silentTicks = 0
+        silentReconnects += 1
+        reconnectScreen()
+    }
+
+    /// Ends the VNC link and cancels any retry loop or silent-frame watch for
+    /// the QEMU screen.
+    private func dropQEMUScreen() {
         qemuScreenAttempts += 1
+        silentTicks = 0
+        silentReconnects = 0
         remote.disconnect()
     }
 
@@ -778,8 +816,7 @@ final class MachineSession: ObservableObject {
             return
         }
         if spec.architecture == .x86_64 {
-            qemuScreenAttempts += 1
-            remote.disconnect()
+            dropQEMUScreen()
             qemuPaused = false
             if state.isRunning || state.isPaused {
                 qemu.stop()

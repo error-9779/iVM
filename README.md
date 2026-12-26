@@ -94,7 +94,7 @@ iVM takes the honest interpreter route from the start and owns it:
   `efivars.fd`; press Esc for its boot manager), adds no NIC (`-nic none`), and shows QEMU's loopback VNC
   server through iVM's RFB client. Since 0.8.0 it hands QEMU the staged edk2 UEFI firmware through pflash, with a
   writable settings file (`efivars.fd`) that keeps UEFI boot entries, or SeaBIOS for BIOS-era media.
-  It remains as a test door to the same engine with 512 MB of RAM; a device run is still to be confirmed.
+  It remains as a test door to the same engine and control path with 512 MB of RAM; a device run is still to be confirmed.
 - **JIT** — RV32IMA basic blocks compiled to ARM64 and executed from executable memory, with
   the interpreter as the fallback and the oracle. Needs `get-task-allow` plus StikDebug; enabling
   it while a machine runs installs the translator between slices. The engine strip always says

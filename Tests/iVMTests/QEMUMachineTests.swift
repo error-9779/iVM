@@ -365,6 +365,27 @@ final class QEMUMachineTests: XCTestCase {
         session.stop()
     }
 
+    /// Both QEMU screens drive the VNC link through the session. Before QEMU
+    /// is running, these calls must be harmless no-ops on a fresh session, and
+    /// a non-QEMU session must ignore them.
+    func testScreenControlIsSafeBeforeQEMUStarts() {
+        let session = MachineSession(spec: x86Spec(), bootImage: { nil }, qemu: QEMUEngine())
+        session.screenTick()
+        session.disconnectScreen()
+        session.reconnectScreen()
+        session.screenTick()
+        XCTAssertEqual(session.state, .stopped)
+        XCTAssertEqual(session.remote.state, .idle)
+        XCTAssertNil(session.remote.frame)
+
+        let rv32 = MachineSession(spec: MachineSpec(), bootImage: { nil }, qemu: QEMUEngine())
+        rv32.screenTick()
+        rv32.disconnectScreen()
+        rv32.reconnectScreen()
+        XCTAssertEqual(rv32.state, .stopped)
+        XCTAssertEqual(rv32.remote.state, .idle)
+    }
+
     func testAnX86SessionRefusesSnapshotsBeforeRunning() async {
         let session = MachineSession(spec: x86Spec(), bootImage: { nil }, qemu: QEMUEngine())
         do {

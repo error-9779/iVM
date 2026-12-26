@@ -216,25 +216,6 @@ final class QEMUEngine: ObservableObject {
         thread.start()
     }
 
-    /// The test screen's short form: 512 MB, its own log files, and the
-    /// working folder it has always used.
-    func start(
-        iso: URL? = nil,
-        disk: URL? = nil,
-        firmware: QEMUFirmware = .bios,
-        uefiVars: URL? = nil
-    ) {
-        start(Launch(
-            name: "iVM x86 engine spike",
-            memoryMB: 512,
-            iso: iso,
-            disk: disk,
-            firmware: firmware,
-            uefiVars: uefiVars,
-            logDirectory: nil
-        ))
-    }
-
     /// Sends an HMP command over the monitor's loopback socket, off the main
     /// thread. A connection is retried briefly so a tap during startup is not
     /// lost before the monitor socket is listening.

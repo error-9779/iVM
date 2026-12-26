@@ -145,7 +145,7 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
     QEMU's published state, connects its <code>RemoteSession</code> to the loopback VNC server with retries, and
     sends HMP <code>stop</code>, <code>cont</code> and <code>quit</code> over the loopback monitor for Pause,
     Resume and Stop. The QEMU console draws the screen; the About → x86 engine test screen uses the same engine
-    and a short launch with 512 MB.</p>
+    and the same session control path with a short launch of 512 MB, and both screens share one key bar.</p>
     <p>QEMU is told <code>-machine q35 -accel tcg -cpu max -smp 1 -m &lt;MB&gt; -display none -vnc 127.0.0.1:1
     -monitor tcp:127.0.0.1:5902,server=on,wait=off -nic none</code>, with the staged firmware directory, the boot
     menu, and a serial file (<code>Documents/qemu-serial.log</code> for the spike; the machine's folder for a
@@ -164,7 +164,8 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
     guest writes, and copies the bundled <code>edk2-i386-vars.fd</code> template to <code>efivars.fd</code> before
     the first UEFI start, keeps it afterwards so boot entries persist, and resets it when the disk is erased or
     removed. Media and firmware are chosen on the screen before Start because QEMU reads them once. Once <code>qemu_init</code> returns 0 the VNC server exists;
-    <code>QEMUSpikeView</code> connects with iVM's RFB client and retries while the engine starts. stdout and stderr
+    <code>QEMUSpikeView</code> drives the same <code>MachineSession</code> path as the console: QEMU starts through
+    the session, which mirrors its state and connects iVM's RFB client with retries while the engine starts. stdout and stderr
     go to <code>Documents/qemu-spike.log</code>, which the screen shows in a copyable panel.</p>
     <p>QEMU reports fatal startup errors with <code>exit()</code>. A libc <code>atexit</code> handler checks that the
     call came from the engine thread, records the failure and calls <code>pthread_exit</code>, so QEMU ends and iVM
