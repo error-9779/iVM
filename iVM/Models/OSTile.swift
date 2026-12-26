@@ -1,0 +1,94 @@
+import Foundation
+
+/// One ready-made PC system on the OS tiles screen: a free, bootable ISO that
+/// iVM downloads from the project's own server, checks byte for byte, and
+/// wraps in an x86-64 QEMU machine that starts in one tap.
+///
+/// Every tile pins the exact file size and SHA-256 of its ISO, at a versioned
+/// URL that survives later point releases. A mirror or server that changes
+/// the file is refused instead of booted.
+struct OSTile: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let tagline: String
+    let detail: String
+    let symbol: String
+    let downloadURL: URL
+    /// Exact byte count of the ISO.
+    let isoBytes: Int64
+    /// Lowercase SHA-256 of the ISO.
+    let sha256: String
+    let firmware: QEMUFirmware
+    let memoryMB: Int
+    let diskSize: QEMUSpikeMedia.DiskSize
+
+    /// The host the ISO comes from, shown in the tiles footer.
+    var source: String { downloadURL.host ?? "" }
+
+    var sizeText: String { QEMUSpikeMedia.byteText(isoBytes) }
+
+    /// The library machine's spec: an x86-64 Emulate machine that boots the
+    /// downloaded ISO under QEMU with the tile's RAM, firmware and disk.
+    func makeSpec() -> MachineSpec {
+        var spec = MachineSpec()
+        spec.mode = .emulate
+        spec.architecture = .x86_64
+        spec.memoryMB = memoryMB
+        spec.firmware = firmware
+        spec.bootSource = .disc
+        spec.usesDemoFirmware = false
+        spec.wantsJIT = false
+        spec.remote = nil
+        return spec
+    }
+}
+
+/// The free systems iVM can fetch for the user. Only systems whose own
+/// project publishes a direct ISO and allows free copies are listed, and each
+/// URL is pinned to a version that stays online. Windows, macOS and other
+/// systems that must come from the user stay in the create flow; FreeDOS and
+/// KolibriOS publish only compressed archives, so their ISO is attached there
+/// too after the user unpacks it.
+enum OSTileCatalog {
+    static let tiles: [OSTile] = [
+        OSTile(
+            id: "alpine",
+            name: "Alpine Linux",
+            tagline: "A small, security-minded Linux",
+            detail: "Free and open source. Boots to a text login: sign in as root with no password. The live system runs from RAM, and setup-alpine can install it to the disk from the CD. Without a network adapter its network step cannot work. BIOS (SeaBIOS) · 1 GB RAM · 2 GB disk.",
+            symbol: "terminal",
+            downloadURL: URL(string: "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/x86_64/alpine-standard-3.21.3-x86_64.iso")!,
+            isoBytes: 256_901_120,
+            sha256: "e5a5b9f57e9c258b69f9e3eecf10a169f7186cb1520c14fc955115099bea2a50",
+            firmware: .bios,
+            memoryMB: 1024,
+            diskSize: .gb2
+        ),
+        OSTile(
+            id: "debian",
+            name: "Debian GNU/Linux",
+            tagline: "The universal operating system",
+            detail: "Free and open source. This is the 13.7.0 netinst ISO from the Debian archive. It starts the text installer, which installs the base system from the CD to the 4 GB disk. Extra packages need a network this machine does not have. BIOS (SeaBIOS) · 2 GB RAM · 4 GB disk.",
+            symbol: "shippingbox",
+            downloadURL: URL(string: "https://cdimage.debian.org/mirror/cdimage/archive/13.7.0/amd64/iso-cd/debian-13.7.0-amd64-netinst.iso")!,
+            isoBytes: 792_723_456,
+            sha256: "a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355",
+            firmware: .bios,
+            memoryMB: 2048,
+            diskSize: .gb4
+        ),
+        OSTile(
+            id: "openbsd",
+            name: "OpenBSD",
+            tagline: "A secure BSD Unix",
+            detail: "Free and open source. This is the 8.0 amd64 install ISO. It boots to the OpenBSD installer, which asks its questions on the console screen; the key bar helps with Enter and the arrow keys. No network adapter, so it installs only from the ISO. BIOS (SeaBIOS) · 1 GB RAM · 2 GB disk.",
+            symbol: "fish",
+            downloadURL: URL(string: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/install80.iso")!,
+            isoBytes: 832_565_248,
+            sha256: "bc85d747c6ee4354d14fbfeee38087500386a2e9d86fa7b5ab13d840d902aa33",
+            firmware: .bios,
+            memoryMB: 1024,
+            diskSize: .gb2
+        ),
+    ]
+}

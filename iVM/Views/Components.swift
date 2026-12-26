@@ -50,6 +50,9 @@ struct SpecChip: View {
 
 struct EmptyLibraryView: View {
     let action: () -> Void
+    /// Opens the OS tiles. Optional so a caller without a tiles screen keeps
+    /// the single button.
+    var tileAction: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 18) {
@@ -88,6 +91,18 @@ struct EmptyLibraryView: View {
             }
             .buttonStyle(.plain)
             .padding(.top, 4)
+
+            if let tileAction = tileAction {
+                Button(action: tileAction) {
+                    Label("Or pick a free OS tile", systemImage: "square.grid.2x2")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.mint)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Theme.field, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(22)
         .cardSurface()

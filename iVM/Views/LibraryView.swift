@@ -8,12 +8,14 @@ struct LibraryView: View {
     /// Files. Two `.sheet` modifiers on one view fight over presentation.
     private enum Sheet: Identifiable {
         case create(URL?)
+        case tiles
         case about
         case settings(VirtualMachine)
 
         var id: String {
             switch self {
             case .create(let url): return "create-\(url?.path ?? "new")"
+            case .tiles: return "tiles"
             case .about: return "about"
             case .settings(let machine): return "settings-\(machine.id.uuidString)"
             }
@@ -30,8 +32,11 @@ struct LibraryView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     if library.machines.isEmpty {
-                        EmptyLibraryView { sheet = .create(nil) }
-                            .padding(.top, 28)
+                        EmptyLibraryView(
+                            action: { sheet = .create(nil) },
+                            tileAction: { sheet = .tiles }
+                        )
+                        .padding(.top, 28)
                     } else {
                         ForEach(library.machines) { machine in
                             NavigationLink {
@@ -90,6 +95,14 @@ struct LibraryView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
+                        sheet = .tiles
+                    } label: {
+                        Image(systemName: "square.grid.2x2")
+                    }
+                    .accessibilityLabel("OS tiles")
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
                         sheet = .create(nil)
                     } label: {
                         Image(systemName: "plus")
@@ -109,6 +122,9 @@ struct LibraryView: View {
                 switch destination {
                 case .create(let file):
                     CreateMachineView(initialFile: file)
+                        .environmentObject(library)
+                case .tiles:
+                    OSTilesView()
                         .environmentObject(library)
                 case .about:
                     AboutView()
