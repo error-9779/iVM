@@ -48,13 +48,25 @@
       </table>
     </div>
 
+    <h2 id="shipped-0101">Shipped in 0.10.1 — tile error fixes</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Item</th><th>Proof</th></tr></thead>
+        <tbody>
+          <tr><td>Offline tap</td><td>A tile tap with no connection fails at once with “The download failed: …” instead of waiting at 0 bytes; Cancel download stops a running download and the sheet stays open while a tile is busy</td></tr>
+          <tr><td>Tile lock</td><td>The “QEMU already started” notice and lock now read QEMU's published start state, so the tiles screen updates when QEMU takes its one launch; the empty-library tiles button is a required action</td></tr>
+          <tr><td>Test and docs</td><td>A unit test covers the full-phone refusal (1 byte free makes no machine); the 0.10.0 notes no longer claim test-screen Pause/Resume/Stop controls, and the tile notes describe Cancel download and the locked sheet</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2 id="shipped-0100">Shipped in 0.10.0 — OS tiles and one QEMU control path</h2>
     <div class="tablewrap">
       <table>
         <thead><tr><th>Item</th><th>Proof</th></tr></thead>
         <tbody>
           <tr><td>OS tiles</td><td><strong>OS tiles</strong> in the library toolbar and empty library: Alpine Linux 3.21.3, Debian GNU/Linux 13.7.0 (archive netinst) and OpenBSD 8.0, each pinned to a versioned HTTPS URL, exact byte count and SHA-256 (unit tests pin all three and the x86-64 spec)</td></tr>
-          <tr><td>Download and check</td><td>Progress and Cancel in the tapped tile's card; closing the sheet stops a download; free-space check with a 128 MB margin; size and SHA-256 checked before install; a mismatch deletes the machine and shows the reason (unit-tested with real files)</td></tr>
+          <tr><td>Download and check</td><td>Progress and Cancel in the tapped tile's card; Cancel download stops a running download and the sheet stays open while a tile is busy; free-space check with a 128 MB margin; size and SHA-256 checked before install; a mismatch deletes the machine and shows the reason (unit-tested with real files)</td></tr>
           <tr><td>One tap to a machine</td><td>A verified ISO becomes <code>disc.img</code>, a sparse <code>disk.img</code> is created, the machine appears in the library and its console opens, starting QEMU; tile buttons stop when QEMU has already started this launch</td></tr>
           <tr><td>One QEMU control path</td><td>About → x86 engine test runs through <code>MachineSession</code>; silent-frame watch lives in the session; one <code>QEMUKeyBar</code> for both screens; the spike-only engine start overload is removed; a unit test covers screen control before QEMU starts</td></tr>
           <tr><td>Device run</td><td>Not yet verified on a phone here — CI runs the unit and UI tests on the simulator, where QEMU is skipped; the first tile download and boot on a real device are the open check</td></tr>
@@ -223,7 +235,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.10.0 · MIT</span>
+  <span>iVM 0.10.1 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

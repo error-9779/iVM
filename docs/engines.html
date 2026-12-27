@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engines &amp; modes · iVM docs</title>
-<meta name="description" content="What executes the guest in iVM 0.10.0: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
+<meta name="description" content="What executes the guest in iVM 0.10.1: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -76,7 +76,8 @@
     RV32-only), the guest has no network adapter, and the engine runs only under TCI, so installers are slow.
     Since 0.10.0 the library's <a href="machines.html#tiles">OS tiles</a> wrap three free BIOS ISOs — Alpine Linux
     3.21.3, Debian GNU/Linux 13.7.0 and OpenBSD 8.0 — in this same machine type after checking each file's exact
-    byte count and SHA-256.</p>
+    byte count and SHA-256; a tap with no connection fails at once, and Cancel download stops a running
+    download.</p>
     <p>The same engine is also reachable as a test door from <strong>About → x86 engine test (spike)</strong>. The screen opens on <strong>Boot media</strong>:
     choose an installer ISO, create a disk, pick <strong>UEFI (EDK2)</strong> or <strong>BIOS (SeaBIOS)</strong>,
     then tap <strong>Start engine</strong>. With no media, SeaBIOS reports “No bootable device” and UEFI ends in
@@ -303,7 +304,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.10.0 · MIT</span>
+  <span>iVM 0.10.1 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

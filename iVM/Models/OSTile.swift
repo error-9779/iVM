@@ -1,7 +1,7 @@
 import Foundation
 
 /// One ready-made PC system on the OS tiles screen: a free, bootable ISO that
-/// iVM downloads from the project's own server, checks byte for byte, and
+/// iVM downloads from that project's own HTTPS server, checks byte for byte, and
 /// wraps in an x86-64 QEMU machine that starts in one tap.
 ///
 /// Every tile pins the exact file size and SHA-256 of its ISO, at a versioned

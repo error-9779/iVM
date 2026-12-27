@@ -163,6 +163,24 @@ final class OSTileTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: downloaded.path), "the helper does not delete a refused file")
     }
 
+    func testInstallRefusesATileWhenThePhoneIsFull() {
+        let library = VMLibrary()
+        let before = library.machines.count
+        let installer = OSTileInstaller()
+        let tile = testTile(data: Data(repeating: 0x01, count: 64))
+
+        installer.install(tile, in: library, availableCapacity: { _ in 1 })
+
+        XCTAssertEqual(library.machines.count, before, "a refused tile makes no machine")
+        XCTAssertNil(installer.machine)
+        guard case .failed(let message) = installer.phase else {
+            XCTFail("expected a no-space failure, got \(installer.phase)")
+            return
+        }
+        XCTAssertTrue(message.contains("free"), message)
+        XCTAssertFalse(installer.phase.isBusy)
+    }
+
     // MARK: - Errors
 
     func testErrorsNameTheProblem() {

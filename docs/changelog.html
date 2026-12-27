@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · iVM docs</title>
-<meta name="description" content="What changed in each iVM release: 0.10.0 adds one-tap OS tiles (Alpine Linux, Debian, OpenBSD) with pinned size and SHA-256 checks and moves the QEMU test screen onto the shared MachineSession control path; 0.9.0 puts x86-64 machines on QEMU behind MachineSession and the create flow, with 512 MB–4 GB RAM, a QEMU console screen and pause/resume/stop over the loopback monitor; 0.8.0 hands the QEMU x86-64 test engine the staged edk2 UEFI firmware through pflash with a writable boot-entry store and adds a SeaBIOS picker; 0.7.0 gives the QEMU x86-64 test engine an installer ISO drive and a sparse writable disk; 0.6.3 makes an attached ISO the boot medium on the custom-OS page and lets existing machines switch to booting their disc; 0.6.2 catches a fault in translated code and falls back to the interpreter, logs fatal signals, and guards large boot files and saved states; 0.6.1 keeps the interpreter on iOS 18.4+, checks RAM and logs engine starts; 0.6.0 embeds UTM SE's QEMU x86-64 engine as a TCI test build; 0.5.0 adds a machine overview and saved states.">
+<meta name="description" content="What changed in each iVM release: 0.10.1 makes an offline OS-tile tap fail at once, follows QEMU's published state for the tile lock and corrects the tile notes; 0.10.0 adds one-tap OS tiles (Alpine Linux, Debian, OpenBSD) with pinned size and SHA-256 checks and moves the QEMU test screen onto the shared MachineSession control path; 0.9.0 puts x86-64 machines on QEMU behind MachineSession and the create flow, with 512 MB–4 GB RAM, a QEMU console screen and pause/resume/stop over the loopback monitor; 0.8.0 hands the QEMU x86-64 test engine the staged edk2 UEFI firmware through pflash with a writable boot-entry store and adds a SeaBIOS picker; 0.7.0 gives the QEMU x86-64 test engine an installer ISO drive and a sparse writable disk; 0.6.3 makes an attached ISO the boot medium on the custom-OS page and lets existing machines switch to booting their disc; 0.6.2 catches a fault in translated code and falls back to the interpreter, logs fatal signals, and guards large boot files and saved states; 0.6.1 keeps the interpreter on iOS 18.4+, checks RAM and logs engine starts; 0.6.0 embeds UTM SE's QEMU x86-64 engine as a TCI test build; 0.5.0 adds a machine overview and saved states.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -23,6 +23,24 @@
       <p class="lede">Every release is a tag, built and tested by CI. Nothing here was uploaded by hand.</p>
     </header>
 
+    <h2 id="v0101">0.10.1 — tile error fixes</h2>
+    <p><strong>Released 27 December 2026.</strong> A small fix release for the OS tiles added in 0.10.0.</p>
+    <ul>
+      <li><strong>An offline tap fails at once.</strong> With no connection, tapping a tile now shows
+      “The download failed: …” in the tile's card instead of waiting at 0 bytes until a network appears.
+      <strong>Cancel download</strong> stops a running download; the sheet cannot be closed while a
+      download or check runs.</li>
+      <li><strong>The tile lock follows QEMU.</strong> The “QEMU already started” notice and the disabled
+      tile buttons now update from QEMU's published start state, so they react the moment QEMU takes its
+      one launch of the app session.</li>
+      <li><strong>A full phone is tested.</strong> A new unit test gives a tile 1 byte of free space and
+      checks that it fails before any library machine is made.</li>
+      <li><strong>Tile docs corrected.</strong> The 0.10.0 notes no longer describe Pause, Resume and Stop
+      controls that the test screen does not have, and the tile notes now say what the app does: Cancel
+      download stops a download, and the sheet stays open while a tile is busy.</li>
+      <li><strong>Version 0.10.1, build 30.</strong> Nothing else changed from 0.10.0.</li>
+    </ul>
+
     <h2 id="v0100">0.10.0 — OS tiles: one tap to a free OS</h2>
     <p><strong>Released 26 December 2026.</strong> 0.9.0 made an x86-64 machine a real library machine, but you
     still had to find, download and attach an ISO yourself. This release adds <strong>OS tiles</strong>: a short
@@ -34,9 +52,10 @@
       tiles</strong>: Alpine Linux 3.21.3 (standard), Debian GNU/Linux 13.7.0 (netinst, from the Debian archive) and
       OpenBSD 8.0 (amd64 install). Each card shows its size, RAM, disk and firmware (BIOS/SeaBIOS).</li>
       <li><strong>Pinned downloads.</strong> Every tile pins a versioned HTTPS URL, the exact ISO byte count and its
-      SHA-256. The download shows its progress in the tile's card and can be cancelled; closing the sheet stops it,
-      and the tile refuses to start when the phone lacks room for the ISO plus a 128 MB margin. The file is checked
-      for size and SHA-256 before use: a mirror that serves a different file is refused with a message, not booted.</li>
+      SHA-256. The download shows its progress in the tile's card and Cancel download stops it; the sheet cannot be
+      closed while a download or check runs, and the tile refuses to start when the phone lacks room for the ISO
+      plus a 128 MB margin. The file is checked for size and SHA-256 before use: a mirror that serves a different
+      file is refused with a message, not booted.</li>
       <li><strong>One tap to a running machine.</strong> A finished download becomes an x86-64 Emulate machine in the
       library (<code>disc.img</code> is the ISO, <code>disk.img</code> a sparse disk, RAM and firmware from the
       tile) and its console opens at once, starting QEMU. If QEMU has already started this app launch, the tile
@@ -50,8 +69,6 @@
       <code>MachineSession</code>: the memory check, the once-per-launch rule, the VNC connect and retry loop and
       the silent-frame watch live in one place, and both QEMU screens share one key bar. The spike-only
       <code>QEMUEngine.start(iso:disk:firmware:uefiVars:)</code> overload is gone.</li>
-      <li><strong>What the spike no longer does.</strong> The test screen uses the session's Pause/Resume/Stop
-      controls and its silent-frame reconnects instead of its own; nothing else about the engine changed.</li>
       <li><strong>Version 0.10.0, build 29.</strong> The RV32 engine, Teleoperate and the x86-64 machine type are
       otherwise unchanged from 0.9.0.</li>
     </ul>
@@ -587,7 +604,7 @@ invalidates the block cache, and a failed mapping stops the engine asking again 
 </div>
 
 <footer class="foot">
-  <span>iVM 0.10.0 · MIT</span>
+  <span>iVM 0.10.1 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

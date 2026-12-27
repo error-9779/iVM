@@ -93,8 +93,9 @@ iVM takes the honest interpreter route from the start and owns it:
   exact byte count and SHA-256; one tap downloads with progress and Cancel in the tile's card, checks
   size and hash, moves the ISO to `disc.img`, makes a sparse `disk.img` and builds an x86-64 Emulate
   machine (BIOS/SeaBIOS, tile RAM), then opens its console and starts QEMU. A wrong size or hash is
-  refused with a message and the half-made machine is deleted; closing the sheet cancels a download;
-  the buttons stop when QEMU has already started this launch. FreeDOS and KolibriOS publish only
+  refused with a message and the half-made machine is deleted; an offline tap fails at once; Cancel
+  download stops a running download and the sheet stays open while a tile is busy; the buttons stop
+  when QEMU has already started this launch. FreeDOS and KolibriOS publish only
   archives (ZIP and 7z), so they are not tiles; Windows and macOS stay in the create flow.
 - **x86 engine test (QEMU)** — since 0.6.0 the device build embeds UTM SE's QEMU x86-64 engine
   (TCI interpreter, no JIT) behind About → x86 engine test. Since 0.7.0 the test screen attaches an
@@ -200,12 +201,13 @@ Push to `main`, open a pull request, or run the workflow by hand:
 
 The run has two jobs:
 
-1. `firmware` — assembles the RV32I image and **boots it** on a reference CPU, asserting
-   the console output is exactly what the app should show.
-2. `ipa` — generates the Xcode project with XcodeGen, builds for `iphoneos` with code
-   signing disabled, and uploads `iVM-unsigned.ipa` as an artifact.
+1. `firmware` (Firmware self-test) — assembles the RV32I image and **boots it** on a reference
+   CPU, asserting the console output is exactly what the app should show.
+2. `simulator` (Simulator tests and IPA) — generates the Xcode project with XcodeGen, runs the
+   unit and UI tests on an iPhone simulator, then builds for `iphoneos` with code signing
+   disabled and uploads `iVM-unsigned.ipa` as an artifact.
 
-Tagging `v0.1.0` attaches the IPA to a GitHub Release.
+Tagging `vX.Y.Z` builds the same way and attaches the IPA to a GitHub Release.
 
 Use the artifact from the run summary page — it needs no signing setup and no secrets.
 
@@ -268,8 +270,8 @@ different RV32I image — the tool checks that it still boots before it writes t
    and a QEMU console. A device run is still to be confirmed.
 0b. ~~OS tiles~~ — **shipped in 0.10.0**: Alpine Linux 3.21.3, Debian 13.7.0 and OpenBSD 8.0 download
    from pinned URLs with an exact size and SHA-256 check, then boot as x86-64 machines in one tap; the
-   About test screen now shares the same `MachineSession` control path. A device run is still to be
-   confirmed.
+   About test screen now shares the same `MachineSession` control path. **0.10.1** makes an offline
+   tile tap fail at once and corrects the tile docs. A device run is still to be confirmed.
 1. ~~Snapshot and restore machine state~~ — **shipped in 0.5.0**: registers, CSRs, timer and RAM to
    `snapshots/<uuid>.ivms`, restored paused. A saved machine survives force-quitting the app.
 2. A measured interpreter: pre-decoded words, threaded dispatch, registers in locals.

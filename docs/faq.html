@@ -51,7 +51,9 @@
     <p>Since 0.10.0 the <strong>OS tiles</strong> button in the library (grid icon) and the empty library offer three
     free systems iVM can fetch and boot in one tap: Alpine Linux 3.21.3, Debian GNU/Linux 13.7.0 (netinst) and
     OpenBSD 8.0. Each tile pins a versioned HTTPS URL, the ISO's exact byte count and its SHA-256; the download is
-    checked against both before a machine is made. The result is a normal x86-64 machine in your library: BIOS
+    checked against both before a machine is made. The download shows its progress in the tile's card; Cancel
+    download stops it, and the sheet cannot be closed while a download or check runs. The result is a normal
+    x86-64 machine in your library: BIOS
     (SeaBIOS) firmware, the tile's RAM and sparse disk, <code>disc.img</code> for the ISO, and its console opens
     ready to boot. The guests still have no network adapter and run on TCI, so they are slow; Debian's netinst
     installs only the base system without a network. Windows and macOS stay in the create flow, and FreeDOS and
@@ -138,7 +140,8 @@
     <h2 id="offline">Does it need an internet connection?</h2>
     <p>Only for OS tiles. The app has no accounts, analytics or crash reporter, and every machine is local files.
     When you tap an OS tile it downloads that tile's ISO over HTTPS from the pinned URL shown on the tile screen;
-    nothing is fetched unless you tap, and the rest of the app works offline. The QEMU engine's VNC server listens
+    nothing is fetched unless you tap, the rest of the app works offline, and with no connection a tile tap fails
+    at once with the reason in its card. The QEMU engine's VNC server listens
     on the phone's own loopback address (<code>127.0.0.1</code>) only, and its q35 machine has no network adapter
     (<code>-nic none</code>). The other network access in the project is you downloading the IPA.</p>
 
@@ -177,7 +180,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.10.0 · MIT</span>
+  <span>iVM 0.10.1 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

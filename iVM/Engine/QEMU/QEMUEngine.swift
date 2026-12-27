@@ -119,7 +119,10 @@ final class QEMUEngine: ObservableObject {
     /// own instead of sharing the one QEMU launch the app allows.
     init() {}
 
-    var hasStarted: Bool { thread != nil }
+    /// True once QEMU has taken its one allowed launch this app launch.
+    /// Published so screens with a start lock (the OS tiles) update as soon
+    /// as it changes, without waiting for another redraw.
+    @Published private(set) var hasStarted = false
 
     // MARK: - Lifecycle
 
@@ -213,6 +216,7 @@ final class QEMUEngine: ObservableObject {
         thread.qualityOfService = .userInteractive
         thread.stackSize = 8 * 1024 * 1024
         self.thread = thread
+        hasStarted = true
         thread.start()
     }
 

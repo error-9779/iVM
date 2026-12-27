@@ -95,7 +95,9 @@ final class OSTileInstaller: NSObject, ObservableObject, URLSessionDownloadDeleg
         }
         phase = .downloading(receivedBytes: 0, expectedBytes: tile.isoBytes)
         let configuration = URLSessionConfiguration.default
-        configuration.waitsForConnectivity = true
+        // Never wait for a network to appear: a tap while offline fails at
+        // once with the reason in the tile's card, and the user can retry.
+        configuration.waitsForConnectivity = false
         configuration.timeoutIntervalForResource = 60 * 60 * 6
         let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
         self.session = session
