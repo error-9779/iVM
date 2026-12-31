@@ -7,14 +7,14 @@ struct LibraryView: View {
     /// One sheet at a time: creating, about, settings or a file opened from
     /// Files. Two `.sheet` modifiers on one view fight over presentation.
     private enum Sheet: Identifiable {
-        case create(URL?)
+        case create(URL?, prefersX86: Bool)
         case tiles
         case about
         case settings(VirtualMachine)
 
         var id: String {
             switch self {
-            case .create(let url): return "create-\(url?.path ?? "new")"
+            case .create(let url, _): return "create-\(url?.path ?? "new")"
             case .tiles: return "tiles"
             case .about: return "about"
             case .settings(let machine): return "settings-\(machine.id.uuidString)"
@@ -26,6 +26,9 @@ struct LibraryView: View {
     /// The newest file that arrived while another sheet was up. Presenting it
     /// waits for the real dismissal instead of guessing a delay.
     @State private var queuedFile: URL?
+    /// Set when a tile's "Open create flow" button closed the tiles sheet:
+    /// the create wizard opens after the dismissal, with x86-64 preselected.
+    @State private var wantsCreateAfterTiles = false
 
     var body: some View {
         NavigationStack {
@@ -33,7 +36,7 @@ struct LibraryView: View {
                 LazyVStack(spacing: 14) {
                     if library.machines.isEmpty {
                         EmptyLibraryView(
-                            action: { sheet = .create(nil) },
+                            action: { sheet = .create(nil, prefersX86: false) },
                             tileAction: { sheet = .tiles }
                         )
                         .padding(.top, 28)
@@ -103,7 +106,7 @@ struct LibraryView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        sheet = .create(nil)
+                        sheet = .create(nil, prefersX86: false)
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -111,21 +114,32 @@ struct LibraryView: View {
                 }
             }
             .sheet(item: $sheet, onDismiss: {
-                guard let queued = queuedFile else { return }
-                queuedFile = nil
                 // Presenting in the same runloop as the dismissal can be
                 // dropped; one turn later the presenter is free again.
+                if let queued = queuedFile {
+                    queuedFile = nil
+                    wantsCreateAfterTiles = false
+                    DispatchQueue.main.async {
+                        sheet = .create(queued, prefersX86: false)
+                    }
+                    return
+                }
+                guard wantsCreateAfterTiles else { return }
+                wantsCreateAfterTiles = false
                 DispatchQueue.main.async {
-                    sheet = .create(queued)
+                    sheet = .create(nil, prefersX86: true)
                 }
             }) { destination in
                 switch destination {
-                case .create(let file):
-                    CreateMachineView(initialFile: file)
+                case .create(let file, let prefersX86):
+                    CreateMachineView(initialFile: file, prefersX86: prefersX86)
                         .environmentObject(library)
                 case .tiles:
-                    OSTilesView()
-                        .environmentObject(library)
+                    OSTilesView(onOpenCreate: {
+                        wantsCreateAfterTiles = true
+                        sheet = nil
+                    })
+                    .environmentObject(library)
                 case .about:
                     AboutView()
                         .environmentObject(library)
@@ -148,7 +162,7 @@ struct LibraryView: View {
     private func present(file url: URL) {
         if sheet == nil {
             queuedFile = nil
-            sheet = .create(url)
+            sheet = .create(url, prefersX86: false)
         } else {
             // Dismiss what is up, then let onDismiss present the newest file.
             queuedFile = url

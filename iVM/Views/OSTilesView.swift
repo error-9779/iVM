@@ -8,8 +8,15 @@ struct OSTilesView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var engine = QEMUEngine.shared
     @StateObject private var installer = OSTileInstaller()
+    /// Called when the user picks a bring-your-own-ISO system; the library
+    /// closes this sheet and opens the create flow with x86-64 preselected.
+    private let onOpenCreate: () -> Void
     /// The machine whose console is open after a finished install.
-    @State private var runningMachine: VirtualMachine?
+    @State private var runningMachine: VirtualMachine? = nil
+
+    init(onOpenCreate: @escaping () -> Void = {}) {
+        self.onOpenCreate = onOpenCreate
+    }
 
     var body: some View {
         NavigationStack {
@@ -22,6 +29,7 @@ struct OSTilesView: View {
                     ForEach(OSTileCatalog.tiles) { tile in
                         tileCard(tile)
                     }
+                    otherSystemsSection
                     footer
                 }
                 .padding(.horizontal, Theme.inset)
@@ -70,7 +78,7 @@ struct OSTilesView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("QEMU can start only once per app launch. Windows, macOS and other systems that forbid free copies are not here; add those ISOs yourself in the create flow. FreeDOS and KolibriOS publish only compressed archives (ZIP and 7z), so unpack their ISO and attach it there too.")
+            Text("QEMU can start only once per app launch. The tiles below download free systems in one tap. The other PC systems under them need your own ISO (Windows) or cannot run on this machine (macOS, ChromeOS, OpenHarmony, Horizon OS). Any other bootable x86-64 ISO goes through the create flow too; FreeDOS and KolibriOS ship as archives, so unpack theirs first.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -100,6 +108,89 @@ struct OSTilesView: View {
             .foregroundStyle(.tertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
+    }
+
+    // MARK: - Other PC systems
+
+    private var otherSystemsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Other PC systems")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.primary)
+                Text("iVM cannot download these itself. Each card says what you can do.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 2)
+            .padding(.top, 10)
+            ForEach(OSOtherSystemCatalog.systems) { system in
+                otherCard(system)
+            }
+        }
+    }
+
+    private func otherCard(_ system: OSOtherSystem) -> some View {
+        let bringsOwnISO = system.availability == .bringYourOwnISO
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(bringsOwnISO ? Theme.mint.opacity(0.16) : Color.secondary.opacity(0.12))
+                    Image(systemName: system.symbol)
+                        .font(.system(size: 20, weight: .light))
+                        .foregroundStyle(bringsOwnISO ? Theme.mintDeep : Color.secondary)
+                }
+                .frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(system.name)
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.primary)
+                    Text(system.tagline)
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Text(system.availability.badge)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            Text(system.detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if system.opensCreateFlow {
+                Button {
+                    onOpenCreate()
+                } label: {
+                    Label("Open create flow", systemImage: "plus.circle")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Theme.mint, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open the create flow for \(system.name)")
+                .accessibilityHint("x86-64 is preselected. Attach your own installer ISO on the media page.")
+            }
+            Link(destination: system.infoURL) {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.up.right.square")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(system.infoLabel)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.mintDeep)
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("\(system.infoLabel) for \(system.name)")
+        }
+        .padding(15)
+        .cardSurface()
     }
 
     // MARK: - Tiles

@@ -366,7 +366,7 @@ struct MediaSlide: View {
 
     private var x86ISODetail: String {
         guard draft.discURL != nil else {
-            return "Read-only CD-ROM · .iso, up to 4 GB · Windows and desktop Linux ISOs welcome"
+            return "Read-only CD-ROM · .iso, up to 8 GB · Windows and desktop Linux ISOs welcome"
         }
         if isReadingDisc { return "Reading the volume…" }
         guard let info = draft.discInfo else {

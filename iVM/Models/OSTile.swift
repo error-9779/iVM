@@ -46,9 +46,9 @@ struct OSTile: Identifiable, Equatable {
 /// The free systems iVM can fetch for the user. Only systems whose own
 /// project publishes a direct ISO and allows free copies are listed, and each
 /// URL is pinned to a version that stays online. Windows, macOS and other
-/// systems that must come from the user stay in the create flow; FreeDOS and
-/// KolibriOS publish only compressed archives, so their ISO is attached there
-/// too after the user unpacks it.
+/// systems that must come from the user are shown under the other PC systems
+/// instead; FreeDOS and KolibriOS publish only compressed archives, so their
+/// ISO is attached in the create flow after the user unpacks it.
 enum OSTileCatalog {
     static let tiles: [OSTile] = [
         OSTile(
@@ -89,6 +89,103 @@ enum OSTileCatalog {
             firmware: .bios,
             memoryMB: 1024,
             diskSize: .gb2
+        ),
+    ]
+}
+
+/// A PC system on the OS tiles screen that iVM cannot download itself.
+///
+/// Either the user brings an ISO they downloaded from the vendor (Windows,
+/// whose download links expire), or the system cannot run on iVM's x86-64
+/// QEMU machine at all: macOS has no ISO and an Apple-hardware licence,
+/// ChromeOS Flex is a USB image for certified PCs, OpenHarmony publishes
+/// development-board images, and Horizon OS is Meta's headset system. Each
+/// card states which, and links to the vendor's own page.
+struct OSOtherSystem: Identifiable, Equatable {
+    enum Availability: Equatable {
+        /// iVM cannot download the ISO, but the create flow can build a
+        /// machine once the user attaches one.
+        case bringYourOwnISO
+        /// The system cannot boot on iVM's x86-64 machine.
+        case unavailable
+
+        /// Short status shown at the top right of the card.
+        var badge: String {
+            switch self {
+            case .bringYourOwnISO: return "Your ISO"
+            case .unavailable: return "Not available"
+            }
+        }
+    }
+
+    let id: String
+    let name: String
+    let tagline: String
+    let detail: String
+    let symbol: String
+    /// The vendor's own page for the system or its download.
+    let infoURL: URL
+    let infoLabel: String
+    let availability: Availability
+
+    /// True when the card offers the button that opens the create flow.
+    var opensCreateFlow: Bool { availability == .bringYourOwnISO }
+}
+
+/// The other PC systems shown under the free tiles. None of them is a
+/// download: the list exists so the tiles screen says plainly what iVM can and
+/// cannot do with Windows, macOS, ChromeOS, OpenHarmony and Horizon OS.
+enum OSOtherSystemCatalog {
+    static let systems: [OSOtherSystem] = [
+        OSOtherSystem(
+            id: "windows",
+            name: "Windows",
+            tagline: "Microsoft's PC operating system",
+            detail: "Microsoft gives Windows 10 and 11 ISOs free from its download page, but the links expire, so iVM cannot pin one. Download an ISO on a computer, move it to this device and attach it in the create flow: x86-64 is preselected and discs up to 8 GB are accepted. Windows 11 setup checks TPM 2.0, Secure Boot and 64 GB of disk, which this machine lacks. The largest disk is 4 GB, far below what Windows needs to install, so setup cannot finish an install. There is no network adapter and QEMU runs on TCI, so it is slow.",
+            symbol: "desktopcomputer",
+            infoURL: URL(string: "https://www.microsoft.com/software-download/windows11")!,
+            infoLabel: "Microsoft download page",
+            availability: .bringYourOwnISO
+        ),
+        OSOtherSystem(
+            id: "macos",
+            name: "macOS",
+            tagline: "Apple's desktop operating system",
+            detail: "Apple ships macOS as an installer app, not an ISO, and its licence allows macOS only on Apple hardware. iVM's x86-64 machine cannot run it.",
+            symbol: "laptopcomputer",
+            infoURL: URL(string: "https://www.apple.com/macos/")!,
+            infoLabel: "Apple macOS page",
+            availability: .unavailable
+        ),
+        OSOtherSystem(
+            id: "chromeos",
+            name: "ChromeOS",
+            tagline: "Google's cloud-first operating system",
+            detail: "Google gives ChromeOS only on Chromebooks. ChromeOS Flex is a USB installer for certified PCs, not an ISO, and Google does not support it in virtual machines.",
+            symbol: "globe",
+            infoURL: URL(string: "https://chromeos.google/products/chromeos-flex/")!,
+            infoLabel: "ChromeOS Flex page",
+            availability: .unavailable
+        ),
+        OSOtherSystem(
+            id: "openharmony",
+            name: "OpenHarmony",
+            tagline: "The open-source base of HarmonyOS",
+            detail: "OpenHarmony publishes images for development boards, not an x86-64 PC ISO that QEMU can boot.",
+            symbol: "hexagon",
+            infoURL: URL(string: "https://www.openharmony.cn/")!,
+            infoLabel: "OpenHarmony site",
+            availability: .unavailable
+        ),
+        OSOtherSystem(
+            id: "horizon",
+            name: "Horizon OS",
+            tagline: "Meta's headset operating system",
+            detail: "Horizon OS runs on Meta Quest headsets. Meta ships no PC installer, and the system is built for headset hardware, not an x86-64 PC.",
+            symbol: "eyeglasses",
+            infoURL: URL(string: "https://www.meta.com/quest/")!,
+            infoLabel: "Meta Quest page",
+            availability: .unavailable
         ),
     ]
 }

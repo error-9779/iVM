@@ -172,7 +172,11 @@ final class VMLibrary: ObservableObject {
 }
 
 enum DiscImportError: LocalizedError {
-    static let maximumBytes = 4 * 1024 * 1024 * 1024
+    /// The ISO import limit. It is a phone-storage choice, not a format one:
+    /// 8 GB lets a Windows 10 or 11 x86-64 ISO (about 5–6 GB) attach in the
+    /// create flow, and a copy that does not fit the phone still fails with
+    /// the file system's own out-of-space error.
+    static let maximumBytes = 8 * 1024 * 1024 * 1024
 
     case empty
     case tooLarge
@@ -180,7 +184,7 @@ enum DiscImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .empty: return "That disc image is empty."
-        case .tooLarge: return "That disc image is larger than 4 GB."
+        case .tooLarge: return "That disc image is larger than 8 GB."
         }
     }
 }

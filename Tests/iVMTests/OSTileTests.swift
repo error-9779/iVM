@@ -19,7 +19,7 @@ final class OSTileTests: XCTestCase {
             XCTAssertEqual(tile.downloadURL.host?.isEmpty, false, "\(tile.name) needs a host")
             XCTAssertTrue(tile.downloadURL.lastPathComponent.lowercased().hasSuffix(".iso"), tile.downloadURL.absoluteString)
             XCTAssertGreaterThan(tile.isoBytes, 0, "\(tile.name) needs a pinned byte count")
-            XCTAssertLessThanOrEqual(tile.isoBytes, Int64(DiscImportError.maximumBytes), "\(tile.name) must fit the 4 GB cap")
+            XCTAssertLessThanOrEqual(tile.isoBytes, Int64(DiscImportError.maximumBytes), "\(tile.name) must fit the import cap")
             XCTAssertEqual(tile.sha256.count, 64, "\(tile.name) needs a SHA-256")
             XCTAssertTrue(tile.sha256.allSatisfy { $0.isHexDigit && !$0.isUppercase }, "\(tile.name) SHA-256 must be lowercase hex")
             XCTAssertTrue(MachineSpec.memoryRange(for: .x86_64).contains(tile.memoryMB), "\(tile.name) RAM is out of range")
@@ -71,6 +71,46 @@ final class OSTileTests: XCTestCase {
             XCTAssertEqual(tile.memoryMB, pin.memoryMB, tile.id)
             XCTAssertEqual(tile.diskSize, pin.disk, tile.id)
         }
+    }
+
+    /// The other PC systems sit under the free tiles. Windows is the only
+    /// one iVM can build a machine for once the user supplies an ISO; the
+    /// rest are listed as unavailable, each with a reason and an HTTPS vendor
+    /// link. Pinning the ids and the availability keeps a card from silently
+    /// turning into a download or losing its reason.
+    func testOtherSystemsAreListedWithHonestStatus() {
+        let systems = OSOtherSystemCatalog.systems
+        XCTAssertEqual(systems.map(\.id), ["windows", "macos", "chromeos", "openharmony", "horizon"])
+        XCTAssertEqual(Set(systems.map(\.name)).count, systems.count, "system names must be unique")
+        for system in systems {
+            XCTAssertEqual(system.infoURL.scheme, "https", "\(system.name) must link to HTTPS")
+            XCTAssertEqual(system.infoURL.host?.isEmpty, false, "\(system.name) needs a vendor host")
+            XCTAssertFalse(system.tagline.isEmpty, system.name)
+            XCTAssertFalse(system.detail.isEmpty, system.name)
+            XCTAssertFalse(system.infoLabel.isEmpty, system.name)
+            XCTAssertFalse(system.symbol.isEmpty, system.name)
+            XCTAssertEqual(system.opensCreateFlow, system.availability == .bringYourOwnISO, system.name)
+        }
+        let expected: [String: OSOtherSystem.Availability] = [
+            "windows": .bringYourOwnISO,
+            "macos": .unavailable,
+            "chromeos": .unavailable,
+            "openharmony": .unavailable,
+            "horizon": .unavailable,
+        ]
+        XCTAssertEqual(Dictionary(uniqueKeysWithValues: systems.map { ($0.id, $0.availability) }), expected)
+        XCTAssertEqual(OSOtherSystem.Availability.bringYourOwnISO.badge, "Your ISO")
+        XCTAssertEqual(OSOtherSystem.Availability.unavailable.badge, "Not available")
+        let windows = systems.first { $0.id == "windows" }
+        XCTAssertEqual(windows?.opensCreateFlow, true, "Windows is the card that opens the create flow")
+        XCTAssertTrue(windows?.detail.contains("8 GB") == true, "the Windows card names the disc import cap")
+    }
+
+    /// The import cap must be large enough for a modern Windows x86-64 ISO
+    /// (about 5–6 GB), which is what the Windows card sends to the create flow.
+    func testDiscImportCapFitsAWindowsISO() {
+        XCTAssertGreaterThanOrEqual(DiscImportError.maximumBytes, 6 * 1024 * 1024 * 1024)
+        XCTAssertTrue(DiscImportError.tooLarge.errorDescription?.contains("8 GB") == true)
     }
 
     func testATileMakesAnX86QEMUSpec() {
