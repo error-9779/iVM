@@ -79,9 +79,19 @@
     offline tap fails at once with the reason in the tile's card; Cancel download stops a running download, and the
     sheet cannot be closed while a download or check runs. If QEMU has already started once this app launch, the
     tile buttons are disabled with that reason. The guests have no network adapter and run on TCI, so boots and installs are slow; Debian's netinst
-    installs only the base system without a network. Windows, macOS and other systems that forbid free copies stay in
-    the create flow, and FreeDOS and KolibriOS publish only compressed archives (ZIP and 7z), so unpack the ISO and
-    attach it in the create flow.</p>
+    installs only the base system without a network. FreeDOS and KolibriOS publish only compressed archives (ZIP and
+    7z), so unpack the ISO and attach it in the create flow.</p>
+    <p>Since 0.11.0 the same sheet lists <strong>other PC systems</strong> under the free tiles, each with an honest
+    status. <strong>Windows</strong> has a <em>Your ISO</em> card: Microsoft's download links expire, so iVM cannot
+    pin one; <strong>Open create flow</strong> closes the tiles sheet and opens the create wizard with Emulate and
+    x86-64 already selected, and the card links to Microsoft's download page. The disc import cap is 8 GB, so a
+    Windows 10 or 11 x86-64 ISO (about 5–6 GB) can be attached; Windows 11 setup checks TPM 2.0, Secure Boot and
+    64 GB of disk, which the machine lacks, and the largest disk is 4 GB, so setup cannot finish an install.
+    <strong>macOS</strong>, <strong>ChromeOS</strong>, <strong>OpenHarmony</strong> and <strong>Horizon OS</strong>
+    are marked <em>Not available</em> with the reason — Apple ships macOS as an installer app and licenses it only
+    for Apple hardware; ChromeOS Flex is a USB installer for certified PCs, not an ISO; OpenHarmony publishes
+    development-board images; Horizon OS runs on Meta Quest headsets — and each links to the vendor's page. Any
+    other bootable x86-64 ISO goes through the create flow.</p>
 
     <h2 id="create">The create flow is five pages</h2>
     <p>Pressing + is not a form with everything on it. It is five pages, and each one asks a single question.</p>
@@ -298,7 +308,7 @@ with the disc attached. This works from iCloud Drive, a download, or a share she
 
     <h2 id="discs">Discs</h2>
     <p>The create flow can attach a <code>.iso</code> or <code>.img</code> next to a boot image. It is copied into
-    the machine's folder as <code>disc.img</code> and mounted read-only for the life of the machine, up to 4 GB.
+    the machine's folder as <code>disc.img</code> and mounted read-only for the life of the machine, up to 8 GB.
     In Emulate, attaching a disc whose boot image this engine can load makes the disc the boot medium — on both
     “An existing OS” and “A custom OS or program” since 0.6.3; before that the custom-OS page kept the bundled
     firmware as the medium and the disc stayed readable only. Settings → Media switches an existing machine
@@ -363,7 +373,7 @@ with the disc attached. This works from iCloud Drive, a download, or a share she
 </div>
 
 <footer class="foot">
-  <span>iVM 0.10.1 · MIT</span>
+  <span>iVM 0.11.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>
