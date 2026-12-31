@@ -73,6 +73,18 @@
       </table>
     </div>
 
+    <h2 id="shipped-0120">Shipped in 0.12.0 — ReactOS on the tiles screen</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Item</th><th>Proof</th></tr></thead>
+        <tbody>
+          <tr><td>ReactOS card</td><td>ReactOS 0.4.16 is a zip with one 32-bit x86 (i386) BIOS ISO; the card sits under the free tiles with the <em>Your ISO</em> badge, links to ReactOS's download page, opens the create flow and states that ReactOS is still alpha software; a unit test pins its id, availability and firmware</td></tr>
+          <tr><td>Firmware preset</td><td>“Open create flow” carries the card's firmware into the wizard: Windows keeps UEFI (EDK2), ReactOS selects BIOS (SeaBIOS); the create flow's selectable rows expose their selected state, and a UI test opens the ReactOS card and checks that BIOS is selected on the media page</td></tr>
+          <tr><td>Device run</td><td>Not yet verified on a phone here — CI runs the unit and UI tests on the simulator, where QEMU is skipped; the first ReactOS ISO attach and boot on a real device are the open check</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2 id="shipped-0100">Shipped in 0.10.0 — OS tiles and one QEMU control path</h2>
     <div class="tablewrap">
       <table>
@@ -190,9 +202,10 @@
       <li><strong>OS tiles — shipped in 0.10.0.</strong> The library's OS tiles sheet downloads a pinned, checked
       ISO (Alpine Linux, Debian, OpenBSD), builds the same x86-64 machine type and opens its console in one tap;
       the About test screen runs through the same <code>MachineSession</code> control path.</li>
-      <li><strong>Other PC systems on the tiles screen — shipped in 0.11.0.</strong> Windows opens the create flow
-      for an ISO the user downloaded (the disc import cap is 8 GB), and macOS, ChromeOS, OpenHarmony and Horizon OS
-      are listed with the reason they cannot run.</li>
+      <li><strong>Other PC systems on the tiles screen — shipped in 0.11.0 and 0.12.0.</strong> Windows and
+      ReactOS open the create flow for an ISO the user downloaded (the disc import cap is 8 GB), with the card's
+      firmware preselected: UEFI (EDK2) for Windows, BIOS (SeaBIOS) for the 32-bit x86 ReactOS ISO. macOS,
+      ChromeOS, OpenHarmony and Horizon OS are listed with the reason they cannot run.</li>
     </ol>
     <p><strong>Done when:</strong> the Windows installer reaches its first screen from an ISO attached in iVM, and
     the result is confirmed on a device. The code path shipped in 0.9.0 and is unit-tested on the simulator; the
@@ -251,7 +264,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.11.0 · MIT</span>
+  <span>iVM 0.12.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

@@ -8,13 +8,14 @@ struct OSTilesView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var engine = QEMUEngine.shared
     @StateObject private var installer = OSTileInstaller()
-    /// Called when the user picks a bring-your-own-ISO system; the library
-    /// closes this sheet and opens the create flow with x86-64 preselected.
-    private let onOpenCreate: () -> Void
+    /// Called when the user picks a bring-your-own-ISO system, with the
+    /// firmware its ISO boots under; the library closes this sheet and opens
+    /// the create flow with x86-64 and that firmware preselected.
+    private let onOpenCreate: (QEMUFirmware) -> Void
     /// The machine whose console is open after a finished install.
     @State private var runningMachine: VirtualMachine? = nil
 
-    init(onOpenCreate: @escaping () -> Void = {}) {
+    init(onOpenCreate: @escaping (QEMUFirmware) -> Void = { _ in }) {
         self.onOpenCreate = onOpenCreate
     }
 
@@ -78,7 +79,7 @@ struct OSTilesView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("QEMU can start only once per app launch. The tiles below download free systems in one tap. The other PC systems under them need your own ISO (Windows) or cannot run on this machine (macOS, ChromeOS, OpenHarmony, Horizon OS). Any other bootable x86-64 ISO goes through the create flow too; FreeDOS and KolibriOS ship as archives, so unpack theirs first.")
+            Text("QEMU can start only once per app launch. The tiles below download free systems in one tap. The other PC systems under them need your own ISO (Windows, ReactOS) or cannot run on this machine (macOS, ChromeOS, OpenHarmony, Horizon OS). Any other bootable x86-64 ISO goes through the create flow too; FreeDOS and KolibriOS ship as archives, so unpack theirs first.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,7 +133,7 @@ struct OSTilesView: View {
     }
 
     private func otherCard(_ system: OSOtherSystem) -> some View {
-        let bringsOwnISO = system.availability == .bringYourOwnISO
+        let bringsOwnISO = system.opensCreateFlow
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 ZStack {
@@ -160,9 +161,9 @@ struct OSTilesView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if system.opensCreateFlow {
+            if let firmware = system.createFirmware {
                 Button {
-                    onOpenCreate()
+                    onOpenCreate(firmware)
                 } label: {
                     Label("Open create flow", systemImage: "plus.circle")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -173,7 +174,7 @@ struct OSTilesView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open the create flow for \(system.name)")
-                .accessibilityHint("x86-64 is preselected. Attach your own installer ISO on the media page.")
+                .accessibilityHint("x86-64 and \(firmware.title) are preselected. Attach your own installer ISO on the media page.")
             }
             Link(destination: system.infoURL) {
                 HStack(spacing: 5) {

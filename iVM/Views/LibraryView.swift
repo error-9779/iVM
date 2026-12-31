@@ -7,7 +7,9 @@ struct LibraryView: View {
     /// One sheet at a time: creating, about, settings or a file opened from
     /// Files. Two `.sheet` modifiers on one view fight over presentation.
     private enum Sheet: Identifiable {
-        case create(URL?, prefersX86: Bool)
+        /// A create sheet. A non-nil `firmware` is the PC-system card preset:
+        /// Emulate, x86-64 and that firmware are selected on open.
+        case create(URL?, firmware: QEMUFirmware?)
         case tiles
         case about
         case settings(VirtualMachine)
@@ -34,7 +36,7 @@ struct LibraryView: View {
                 LazyVStack(spacing: 14) {
                     if library.machines.isEmpty {
                         EmptyLibraryView(
-                            action: { sheet = .create(nil, prefersX86: false) },
+                            action: { sheet = .create(nil, firmware: nil) },
                             tileAction: { sheet = .tiles }
                         )
                         .padding(.top, 28)
@@ -104,7 +106,7 @@ struct LibraryView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        sheet = .create(nil, prefersX86: false)
+                        sheet = .create(nil, firmware: nil)
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -121,12 +123,12 @@ struct LibraryView: View {
                 }
             }) { destination in
                 switch destination {
-                case .create(let file, let prefersX86):
-                    CreateMachineView(initialFile: file, prefersX86: prefersX86)
+                case .create(let file, let firmware):
+                    CreateMachineView(initialFile: file, firmware: firmware)
                         .environmentObject(library)
                 case .tiles:
-                    OSTilesView(onOpenCreate: {
-                        pendingSheet = .create(nil, prefersX86: true)
+                    OSTilesView(onOpenCreate: { firmware in
+                        pendingSheet = .create(nil, firmware: firmware)
                         sheet = nil
                     })
                     .environmentObject(library)
@@ -150,7 +152,7 @@ struct LibraryView: View {
     /// SwiftUI will not present a second sheet on top of one that is still
     /// dismissing, so an ISO tapped with Settings open waits one beat.
     private func present(file url: URL) {
-        let destination = Sheet.create(url, prefersX86: false)
+        let destination = Sheet.create(url, firmware: nil)
         if sheet == nil {
             pendingSheet = nil
             sheet = destination

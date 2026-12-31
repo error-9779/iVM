@@ -45,10 +45,11 @@ struct OSTile: Identifiable, Equatable {
 
 /// The free systems iVM can fetch for the user. Only systems whose own
 /// project publishes a direct ISO and allows free copies are listed, and each
-/// URL is pinned to a version that stays online. Windows, macOS and other
-/// systems that must come from the user are shown under the other PC systems
-/// instead; FreeDOS and KolibriOS publish only compressed archives, so their
-/// ISO is attached in the create flow after the user unpacks it.
+/// URL is pinned to a version that stays online. Systems that cannot be pinned
+/// — Windows, ReactOS (its ISO ships inside a zip), macOS and the rest — are
+/// shown under the other PC systems instead. FreeDOS and KolibriOS publish
+/// only compressed archives too, so their ISO is attached in the create flow
+/// after the user unpacks it.
 enum OSTileCatalog {
     static let tiles: [OSTile] = [
         OSTile(
@@ -95,17 +96,19 @@ enum OSTileCatalog {
 
 /// A PC system on the OS tiles screen that iVM cannot download itself.
 ///
-/// Either the user brings an ISO they downloaded from the vendor (Windows,
-/// whose download links expire), or the system cannot run on iVM's x86-64
-/// QEMU machine at all: macOS has no ISO and an Apple-hardware licence,
-/// ChromeOS Flex is a USB image for certified PCs, OpenHarmony publishes
-/// development-board images, and Horizon OS is Meta's headset system. Each
-/// card states which, and links to the vendor's own page.
+/// Either the user brings an ISO they downloaded from the vendor — Windows,
+/// whose download links expire, and ReactOS, which ships its ISO inside a zip
+/// — or the system cannot run on iVM's x86-64 QEMU machine at all: macOS has
+/// no ISO and an Apple-hardware licence, ChromeOS Flex is a USB image for
+/// certified PCs, OpenHarmony publishes development-board images, and Horizon
+/// OS is Meta's headset system. Each card states which, and links to the
+/// vendor's own page.
 struct OSOtherSystem: Identifiable, Equatable {
     enum Availability: Equatable {
         /// iVM cannot download the ISO, but the create flow can build a
-        /// machine once the user attaches one.
-        case bringYourOwnISO
+        /// machine once the user attaches one, with this firmware preselected
+        /// (UEFI for Windows, BIOS for the 32-bit x86 ReactOS disc).
+        case bringYourOwnISO(firmware: QEMUFirmware)
         /// The system cannot boot on iVM's x86-64 machine.
         case unavailable
 
@@ -128,13 +131,21 @@ struct OSOtherSystem: Identifiable, Equatable {
     let infoLabel: String
     let availability: Availability
 
+    /// The firmware the create flow preselects for a bring-your-own-ISO card;
+    /// nil for cards that cannot run.
+    var createFirmware: QEMUFirmware? {
+        if case .bringYourOwnISO(let firmware) = availability { return firmware }
+        return nil
+    }
+
     /// True when the card offers the button that opens the create flow.
-    var opensCreateFlow: Bool { availability == .bringYourOwnISO }
+    var opensCreateFlow: Bool { createFirmware != nil }
 }
 
 /// The other PC systems shown under the free tiles. None of them is a
 /// download: the list exists so the tiles screen says plainly what iVM can and
-/// cannot do with Windows, macOS, ChromeOS, OpenHarmony and Horizon OS.
+/// cannot do with Windows, ReactOS, macOS, ChromeOS, OpenHarmony and
+/// Horizon OS.
 enum OSOtherSystemCatalog {
     static let systems: [OSOtherSystem] = [
         OSOtherSystem(
@@ -145,7 +156,17 @@ enum OSOtherSystemCatalog {
             symbol: "desktopcomputer",
             infoURL: URL(string: "https://www.microsoft.com/software-download/windows11")!,
             infoLabel: "Microsoft download page",
-            availability: .bringYourOwnISO
+            availability: .bringYourOwnISO(firmware: .uefi)
+        ),
+        OSOtherSystem(
+            id: "reactos",
+            name: "ReactOS",
+            tagline: "A free, open-source rebuild of Windows",
+            detail: "Free and open source. ReactOS 0.4.16 comes as a zip with one 32-bit x86 (i386) ISO inside, so iVM cannot pin a direct ISO link. Unpack the zip on a computer, move the ISO to this device and tap Open create flow below: x86-64 and BIOS (SeaBIOS) are preselected and discs up to \(DiscImportError.maximumText) are accepted. The ISO is a combined live and setup disc with a BIOS boot loader: its menu starts a live desktop or the installer. ReactOS is still alpha software. There is no network adapter and QEMU runs on TCI, so it is slow.",
+            symbol: "arrow.triangle.2.circlepath",
+            infoURL: URL(string: "https://reactos.org/download/")!,
+            infoLabel: "ReactOS download page",
+            availability: .bringYourOwnISO(firmware: .bios)
         ),
         OSOtherSystem(
             id: "macos",

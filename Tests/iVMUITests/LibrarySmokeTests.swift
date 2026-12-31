@@ -213,9 +213,36 @@ final class LibrarySmokeTests: XCTestCase {
     }
 
     /// The Windows card under the OS tiles opens the create flow with Emulate
-    /// and x86-64 already selected, without touching the system page.
+    /// and x86-64 already selected, and keeps UEFI (EDK2) preselected.
     func testWindowsCardOpensTheCreateFlowOnX86() {
         let app = XCUIApplication()
+        openX86MediaPageFromOtherSystemCard(
+            app,
+            card: "Open the create flow for Windows",
+            screenshot: "windows-create-flow"
+        )
+        XCTAssertTrue(app.buttons["UEFI (EDK2)"].isSelected, "the Windows card must keep UEFI preselected")
+        XCTAssertFalse(app.buttons["BIOS (SeaBIOS)"].isSelected, "BIOS is not the firmware for Windows")
+        app.buttons["Cancel"].tap()
+    }
+
+    /// The ReactOS card opens the same x86-64 media page with BIOS (SeaBIOS)
+    /// preselected, because its 0.4.16 ISO is a 32-bit x86 BIOS disc.
+    func testReactOSCardOpensTheCreateFlowOnX86BIOS() {
+        let app = XCUIApplication()
+        openX86MediaPageFromOtherSystemCard(
+            app,
+            card: "Open the create flow for ReactOS",
+            screenshot: "reactos-create-flow"
+        )
+        XCTAssertTrue(app.buttons["BIOS (SeaBIOS)"].isSelected, "the ReactOS card must preselect BIOS")
+        XCTAssertFalse(app.buttons["UEFI (EDK2)"].isSelected, "UEFI is not the firmware for ReactOS")
+        app.buttons["Cancel"].tap()
+    }
+
+    /// Opens OS tiles, scrolls to a bring-your-own-ISO card's button, taps it
+    /// and walks the first two pages to the x86-64 installer media page.
+    private func openX86MediaPageFromOtherSystemCard(_ app: XCUIApplication, card: String, screenshot: String) {
         app.launch()
 
         let tiles = app.buttons["OS tiles"]
@@ -223,20 +250,19 @@ final class LibrarySmokeTests: XCTestCase {
         tiles.tap()
         XCTAssertTrue(app.navigationBars["OS tiles"].waitForExistence(timeout: 5), "OS tiles did not open")
 
-        let open = app.buttons["Open the create flow for Windows"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Windows card is missing its create-flow button")
+        let open = app.buttons[card]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "\(card) is missing")
         var swipes = 0
-        while !open.isHittable && swipes < 8 {
+        while !open.isHittable && swipes < 12 {
             app.swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(open.isHittable, "the Windows create-flow button never scrolled into reach")
-        attach("tiles-other-systems")
+        XCTAssertTrue(open.isHittable, "\(card) never scrolled into reach")
         open.tap()
 
         XCTAssertTrue(
             app.navigationBars["New Machine"].waitForExistence(timeout: 10),
-            "the Windows card did not open the create flow"
+            "\(card) did not open the create flow"
         )
         XCTAssertTrue(app.staticTexts["Step 1 of 5"].waitForExistence(timeout: 5))
         advance(app)
@@ -252,8 +278,7 @@ final class LibrarySmokeTests: XCTestCase {
             "x86-64 was not preselected: the media page is not the installer page"
         )
         XCTAssertFalse(app.buttons["Continue"].isEnabled, "an x86-64 machine needs an installer ISO")
-        attach("windows-create-flow")
-        app.buttons["Cancel"].tap()
+        attach(screenshot)
     }
 
     private func advance(_ app: XCUIApplication) {

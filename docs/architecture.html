@@ -152,9 +152,12 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
     is created, and the new machine's console starts QEMU. The download session does not wait for connectivity
     (<code>waitsForConnectivity = false</code>), so an offline tap fails at once with the reason in the tile's
     card. Since 0.11.0 the other PC systems (<code>OSOtherSystem</code>, <code>OSOtherSystemCatalog</code>) are
-    listed under the tiles: the Windows card closes the sheet and opens the create flow with Emulate and x86-64
-    preselected, while macOS, ChromeOS, OpenHarmony and Horizon OS carry the reason they cannot run. The disc
-    import cap is 8 GB.</p>
+    listed under the tiles, and since 0.12.0 a bring-your-own-ISO card's
+    <code>Availability.bringYourOwnISO(firmware:)</code> (UEFI for Windows, BIOS for ReactOS) is handed by
+    <code>OSTilesView</code> through <code>LibraryView</code> into
+    <code>CreateMachineView(initialFile:firmware:)</code>: the card closes the sheet and opens the create flow
+    with Emulate, x86-64 and that firmware preselected, while macOS, ChromeOS, OpenHarmony and Horizon OS carry
+    the reason they cannot run. The disc import cap is 8 GB.</p>
     <p>QEMU is told <code>-machine q35 -accel tcg -cpu max -smp 1 -m &lt;MB&gt; -display none -vnc 127.0.0.1:1
     -monitor tcp:127.0.0.1:5902,server=on,wait=off -nic none</code>, with the staged firmware directory, the boot
     menu, and a serial file (<code>Documents/qemu-serial.log</code> for the spike; the machine's folder for a
@@ -232,7 +235,7 @@ python3 Tools/assemble_firmware.py --check  <span class="cmt"># CI: assemble, bo
 </div>
 
 <footer class="foot">
-  <span>iVM 0.11.0 · MIT</span>
+  <span>iVM 0.12.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

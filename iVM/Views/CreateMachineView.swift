@@ -33,14 +33,16 @@ struct CreateMachineView: View {
     @State private var didReadInitialFile = false
     @StateObject private var probe = RemoteProbe()
 
-    init(initialFile: URL? = nil, prefersX86: Bool = false) {
+    init(initialFile: URL? = nil, firmware: QEMUFirmware? = nil) {
         self.initialFile = initialFile
-        // A PC-system card starts the flow on Emulate + x86-64, so the user
-        // only has to attach the ISO they downloaded from the vendor.
-        if initialFile == nil && prefersX86 {
+        // A PC-system card starts the flow on Emulate + x86-64 with the
+        // firmware its ISO boots under (UEFI for Windows, BIOS for ReactOS),
+        // so the user only has to attach the ISO they downloaded from the vendor.
+        if initialFile == nil, let firmware = firmware {
             var preset = CreateDraft()
             preset.chooseMode(.emulate)
             preset.chooseArchitecture(.x86_64)
+            preset.firmware = firmware
             _draft = State(initialValue: preset)
         }
     }

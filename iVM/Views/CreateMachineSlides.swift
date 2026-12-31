@@ -142,6 +142,9 @@ struct SelectRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityHint(detail)
+            .accessibilityAddTraits(selected ? .isSelected : AccessibilityTraits())
 
             if let accessory = accessory, let accessoryAction = accessoryAction {
                 Button(accessory, action: accessoryAction)

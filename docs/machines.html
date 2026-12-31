@@ -82,11 +82,16 @@
     installs only the base system without a network. FreeDOS and KolibriOS publish only compressed archives (ZIP and
     7z), so unpack the ISO and attach it in the create flow.</p>
     <p>Since 0.11.0 the same sheet lists <strong>other PC systems</strong> under the free tiles, each with an honest
-    status. <strong>Windows</strong> has a <em>Your ISO</em> card: Microsoft's download links expire, so iVM cannot
-    pin one; <strong>Open create flow</strong> closes the tiles sheet and opens the create wizard with Emulate and
-    x86-64 already selected, and the card links to Microsoft's download page. The disc import cap is 8 GB, so a
-    Windows 10 or 11 x86-64 ISO (about 5–6 GB) can be attached; Windows 11 setup checks TPM 2.0, Secure Boot and
-    64 GB of disk, which the machine lacks, and the largest disk is 4 GB, so setup cannot finish an install.
+    status. <strong>Windows</strong> and, since 0.12.0, <strong>ReactOS</strong> have <em>Your ISO</em> cards:
+    <strong>Open create flow</strong> closes the tiles sheet and opens the create wizard with Emulate, x86-64 and
+    the card's firmware already selected, so only the ISO has to be attached. For <strong>Windows</strong>,
+    Microsoft's download links expire, so iVM cannot pin one; the card links to Microsoft's download page and
+    preselects UEFI (EDK2). The disc import cap is 8 GB, so a Windows 10 or 11 x86-64 ISO (about 5–6 GB) can be
+    attached; Windows 11 setup checks TPM 2.0, Secure Boot and 64 GB of disk, which the machine lacks, and the
+    largest disk is 4 GB, so setup cannot finish an install. <strong>ReactOS</strong> 0.4.16 is free and open
+    source, but it ships as a zip with one 32-bit x86 (i386) ISO inside, so iVM cannot pin a direct ISO link
+    either; the card links to ReactOS's download page and preselects BIOS (SeaBIOS), because the ISO is a BIOS
+    disc. That ISO is a combined live and setup disc, and ReactOS is still alpha software.
     <strong>macOS</strong>, <strong>ChromeOS</strong>, <strong>OpenHarmony</strong> and <strong>Horizon OS</strong>
     are marked <em>Not available</em> with the reason — Apple ships macOS as an installer app and licenses it only
     for Apple hardware; ChromeOS Flex is a USB installer for certified PCs, not an ISO; OpenHarmony publishes
@@ -374,7 +379,7 @@ with the disc attached. This works from iCloud Drive, a download, or a share she
 </div>
 
 <footer class="foot">
-  <span>iVM 0.11.0 · MIT</span>
+  <span>iVM 0.12.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>

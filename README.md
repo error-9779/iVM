@@ -96,12 +96,15 @@ iVM takes the honest interpreter route from the start and owns it:
   refused with a message and the half-made machine is deleted; an offline tap fails at once; Cancel
   download stops a running download and the sheet stays open while a tile is busy; the buttons stop
   when QEMU has already started this launch. Since 0.11.0 the sheet also lists **other PC systems**
-  under the free tiles: Windows is a bring-your-own-ISO card whose **Open create flow** button closes
-  the sheet and opens the wizard with Emulate + x86-64 preselected (Microsoft's download links expire,
-  so iVM cannot pin one); macOS, ChromeOS, OpenHarmony and Horizon OS are marked **Not available**
-  with the reason and a vendor link. The disc import cap is 8 GB, so a Windows 10/11 x86-64 ISO
-  (about 5–6 GB) can be attached; TPM 2.0, Secure Boot and the 4 GB disk still stop a Windows install.
-  FreeDOS and KolibriOS publish only archives (ZIP and 7z), so they are not tiles.
+  under the free tiles: Windows and, since 0.12.0, ReactOS are bring-your-own-ISO cards whose
+  **Open create flow** button closes the sheet and opens the wizard with Emulate, x86-64 and the
+  card's firmware preselected (UEFI for Windows, BIOS/SeaBIOS for ReactOS); Microsoft's download
+  links expire, so iVM cannot pin a Windows ISO, and ReactOS 0.4.16 ships only as a zip with one
+  32-bit x86 (i386) BIOS ISO inside. macOS, ChromeOS, OpenHarmony and Horizon OS are marked
+  **Not available** with the reason and a vendor link. The disc import cap is 8 GB, so a Windows
+  10/11 x86-64 ISO (about 5–6 GB) can be attached; TPM 2.0, Secure Boot and the 4 GB disk still
+  stop a Windows install. FreeDOS, KolibriOS and ReactOS publish only archives (ZIP and 7z), so
+  they are not one-tap tiles.
 - **x86 engine test (QEMU)** — since 0.6.0 the device build embeds UTM SE's QEMU x86-64 engine
   (TCI interpreter, no JIT) behind About → x86 engine test. Since 0.7.0 the test screen attaches an
   installer ISO as a read-only IDE CD and a sparse writable disk (512 MB / 2 GB / 4 GB) as a raw IDE
@@ -170,7 +173,8 @@ iVM/
                   RemoteCredentialStore — VNC passwords in the Keychain
                   OSTile — pinned free ISO tiles (Alpine, Debian, OpenBSD); OSTileInstaller — download,
                   size/SHA-256 check, machine build; OSOtherSystem — the listed systems iVM cannot
-                  download (Windows, macOS, ChromeOS, OpenHarmony, Horizon OS)
+                  download (Windows and ReactOS: bring your own ISO; macOS, ChromeOS, OpenHarmony,
+                  Horizon OS: unavailable)
   Engine/
     Core/         RV32Machine — RV32IMA CPU, bus, UART, timer, disc device
                   DiscImage — ISO 9660 + El Torito parser, boot-image architecture
@@ -281,6 +285,10 @@ different RV32I image — the tool checks that it still boots before it writes t
 0c. ~~Other PC systems on the tiles screen~~ — **shipped in 0.11.0**: Windows opens the create flow
    for your own ISO (disc import cap 8 GB), and macOS, ChromeOS, OpenHarmony and Horizon OS are listed
    with the reason they cannot run. A device run is still to be confirmed.
+0d. ~~ReactOS on the tiles screen~~ — **shipped in 0.12.0**: ReactOS 0.4.16 ships as a zip with one
+   32-bit x86 BIOS ISO, so it joins the other PC systems as a bring-your-own-ISO card; Open create
+   flow preselects Emulate, x86-64 and BIOS (SeaBIOS), while Windows keeps UEFI (EDK2). A device run
+   is still to be confirmed.
 1. ~~Snapshot and restore machine state~~ — **shipped in 0.5.0**: registers, CSRs, timer and RAM to
    `snapshots/<uuid>.ivms`, restored paused. A saved machine survives force-quitting the app.
 2. A measured interpreter: pre-decoded words, threaded dispatch, registers in locals.

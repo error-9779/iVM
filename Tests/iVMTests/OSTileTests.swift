@@ -73,14 +73,14 @@ final class OSTileTests: XCTestCase {
         }
     }
 
-    /// The other PC systems sit under the free tiles. Windows is the only
-    /// one iVM can build a machine for once the user supplies an ISO; the
-    /// rest are listed as unavailable, each with a reason and an HTTPS vendor
-    /// link. Pinning the ids and the availability keeps a card from silently
-    /// turning into a download or losing its reason.
+    /// The other PC systems sit under the free tiles. Windows and ReactOS are
+    /// the cards iVM can build a machine for once the user supplies an ISO;
+    /// the rest are listed as unavailable, each with a reason and an HTTPS
+    /// vendor link. Pinning the ids, availability and firmware keeps a card
+    /// from silently turning into a download or losing its reason.
     func testOtherSystemsAreListedWithHonestStatus() {
         let systems = OSOtherSystemCatalog.systems
-        XCTAssertEqual(systems.map(\.id), ["windows", "macos", "chromeos", "openharmony", "horizon"])
+        XCTAssertEqual(systems.map(\.id), ["windows", "reactos", "macos", "chromeos", "openharmony", "horizon"])
         XCTAssertEqual(Set(systems.map(\.name)).count, systems.count, "system names must be unique")
         for system in systems {
             XCTAssertEqual(system.infoURL.scheme, "https", "\(system.name) must link to HTTPS")
@@ -89,10 +89,15 @@ final class OSTileTests: XCTestCase {
             XCTAssertFalse(system.detail.isEmpty, system.name)
             XCTAssertFalse(system.infoLabel.isEmpty, system.name)
             XCTAssertFalse(system.symbol.isEmpty, system.name)
-            XCTAssertEqual(system.opensCreateFlow, system.availability == .bringYourOwnISO, system.name)
+            if case .bringYourOwnISO = system.availability {
+                XCTAssertNotNil(system.createFirmware, "\(system.name) must name its firmware")
+            } else {
+                XCTAssertNil(system.createFirmware, "\(system.name) cannot run and needs no firmware")
+            }
         }
         let expected: [String: OSOtherSystem.Availability] = [
-            "windows": .bringYourOwnISO,
+            "windows": .bringYourOwnISO(firmware: .uefi),
+            "reactos": .bringYourOwnISO(firmware: .bios),
             "macos": .unavailable,
             "chromeos": .unavailable,
             "openharmony": .unavailable,
@@ -104,6 +109,21 @@ final class OSTileTests: XCTestCase {
         let windows = systems.first { $0.id == "windows" }
         XCTAssertEqual(windows?.opensCreateFlow, true, "Windows is the card that opens the create flow")
         XCTAssertTrue(windows?.detail.contains("8 GB") == true, "the Windows card names the disc import cap")
+        XCTAssertEqual(windows?.createFirmware, .uefi, "Windows 10/11 boots under UEFI")
+
+        let reactos = systems.first { $0.id == "reactos" }
+        XCTAssertEqual(reactos?.opensCreateFlow, true, "ReactOS is a bring-your-own-ISO card")
+        XCTAssertEqual(reactos?.infoURL.absoluteString, "https://reactos.org/download/")
+        XCTAssertEqual(reactos?.createFirmware, .bios, "the 32-bit x86 ReactOS ISO boots under BIOS")
+        XCTAssertTrue(reactos?.detail.contains("BIOS (SeaBIOS)") == true, "the ReactOS card names the preselected firmware")
+        XCTAssertTrue(reactos?.detail.contains("8 GB") == true, "the ReactOS card names the disc import cap")
+        XCTAssertTrue(reactos?.detail.contains("zip") == true, "the ReactOS card says the ISO comes inside a zip")
+        XCTAssertTrue(reactos?.detail.contains("alpha") == true, "the ReactOS card says the system is still alpha software")
+        XCTAssertEqual(
+            systems.filter(\.opensCreateFlow).map(\.id),
+            ["windows", "reactos"],
+            "only the bring-your-own-ISO cards open the create flow"
+        )
     }
 
     /// The import cap must be large enough for a modern Windows x86-64 ISO

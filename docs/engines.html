@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engines &amp; modes · iVM docs</title>
-<meta name="description" content="What executes the guest in iVM 0.11.0: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
+<meta name="description" content="What executes the guest in iVM 0.12.0: an RV32IMA interpreter, an ARM64 block translator on iOS before 18.4 with a fault guard that falls back to the interpreter, x86-64 machines on UTM SE's QEMU TCI interpreter with 512 MB–4 GB RAM, a read-only IDE CD, a writable sparse disk and edk2 UEFI or SeaBIOS firmware, four modes with honest status, and a read-only disc device whose boot images are checked by architecture.">
 <meta name="theme-color" content="#0b0f11">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
     (<code>lr.w</code>/<code>sc.w</code> and the amos), so the RV32IMA name is literal. The demo firmware still spends its life polling a UART, so none of
     that shows up in its speed — but a guest that computes now gets the right answers.</p>
 
-    <h2 id="qemu">The x86-64 engine (QEMU: 0.6.0 engine; drives 0.7.0; UEFI 0.8.0; machines 0.9.0; OS tiles 0.10.0; other PC systems 0.11.0)</h2>
+    <h2 id="qemu">The x86-64 engine (QEMU: 0.6.0 engine; drives 0.7.0; UEFI 0.8.0; machines 0.9.0; OS tiles 0.10.0; other PC systems 0.11.0; ReactOS 0.12.0)</h2>
     <p>0.6.0 brings a second guest architecture into the app. UTM SE's QEMU x86-64 framework is loaded into the
     app process and started on its own thread; it runs QEMU's <strong>TCI</strong> (threaded interpreter), so it
     needs no JIT entitlement. 0.7.0 attached the installer ISO drive and the writable virtual disk, 0.8.0 handed
@@ -55,7 +55,7 @@
         <tbody>
           <tr><td>Load</td><td><code>dlopen</code> on <code>qemu-x86_64-softmmu.framework</code>; call <code>qemu_init</code>, <code>qemu_main_loop</code>, <code>qemu_cleanup</code></td></tr>
           <tr><td>Machine</td><td><code>-machine q35 -accel tcg -cpu max -smp 1</code> and <code>-m</code> from the machine (an x86-64 machine: 512 MB–4 GB in 512 MB steps, default 2 GB; the test screen: 512 MB), <code>-nic none</code> (no network adapter) with the standard VGA firmware, and either the edk2 UEFI firmware or SeaBIOS</td></tr>
-          <tr><td>Firmware</td><td><strong>UEFI (EDK2)</strong>, the default: <code>edk2-x86_64-code.fd</code> on read-only pflash unit 0 and <code>efivars.fd</code> on writable unit 1. <strong>BIOS (SeaBIOS)</strong>: the board's own flash, no pflash drives. The picker remembers the last choice</td></tr>
+          <tr><td>Firmware</td><td><strong>UEFI (EDK2)</strong>, the default: <code>edk2-x86_64-code.fd</code> on read-only pflash unit 0 and <code>efivars.fd</code> on writable unit 1. <strong>BIOS (SeaBIOS)</strong>: the board's own flash, no pflash drives. The picker remembers the last choice; a bring-your-own-ISO card's Open create flow can preselect either one</td></tr>
           <tr><td>Drives</td><td>An ISO as a read-only raw <code>ide-cd</code> on <code>ide.0</code>; a sparse raw <code>ide-hd</code> on <code>ide.1</code> as the writable disk. With an ISO SeaBIOS reads <code>once=d,menu=on</code>: disc first, then hard disk; OVMF ignores <code>-boot</code> and keeps its own boot order in <code>efivars.fd</code></td></tr>
           <tr><td>Media</td><td>An x86-64 machine keeps <code>Documents/iVM/&lt;uuid&gt;/disc.img</code> (the installer ISO, up to 8 GB), <code>disk.img</code> (512 MB, 2 GB or 4 GB, sparse) and <code>efivars.fd</code>. The test screen keeps its own copies in <code>Documents/qemu-spike/</code>, chosen before Start. The UEFI settings file is copied from the bundled <code>edk2-i386-vars.fd</code> template on first UEFI start, kept afterwards, and reset when the test screen's disk is erased or removed</td></tr>
           <tr><td>Screen</td><td>QEMU's own VNC server on <code>127.0.0.1:5901</code>, drawn by iVM's RFB client in the QEMU console (a library machine) or the spike view</td></tr>
@@ -77,9 +77,10 @@
     Since 0.10.0 the library's <a href="machines.html#tiles">OS tiles</a> wrap three free BIOS ISOs — Alpine Linux
     3.21.3, Debian GNU/Linux 13.7.0 and OpenBSD 8.0 — in this same machine type after checking each file's exact
     byte count and SHA-256; a tap with no connection fails at once, and Cancel download stops a running
-    download. Since 0.11.0 the same sheet lists the other PC systems: Windows opens the create flow for a Windows
-    ISO you downloaded yourself (the disc import cap is 8 GB), and macOS, ChromeOS, OpenHarmony and Horizon OS are
-    marked not available with the reason.</p>
+    download. Since 0.11.0 the same sheet lists the other PC systems: Windows and, since 0.12.0, ReactOS open the
+    create flow for an ISO you downloaded yourself (the disc import cap is 8 GB), with the card's firmware
+    preselected — UEFI (EDK2) for Windows, BIOS (SeaBIOS) for the 32-bit x86 ReactOS 0.4.16 ISO, which ships inside
+    a zip — and macOS, ChromeOS, OpenHarmony and Horizon OS are marked not available with the reason.</p>
     <p>The same engine is also reachable as a test door from <strong>About → x86 engine test (spike)</strong>. The screen opens on <strong>Boot media</strong>:
     choose an installer ISO, create a disk, pick <strong>UEFI (EDK2)</strong> or <strong>BIOS (SeaBIOS)</strong>,
     then tap <strong>Start engine</strong>. With no media, SeaBIOS reports “No bootable device” and UEFI ends in
@@ -306,7 +307,7 @@
 </div>
 
 <footer class="foot">
-  <span>iVM 0.11.0 · MIT</span>
+  <span>iVM 0.12.0 · MIT</span>
   <a href="https://github.com/RunContainer-7/iVM">Source</a>
   <a href="https://github.com/RunContainer-7/iVM/releases">Releases</a>
   <a href="limits.html">Limits</a>
