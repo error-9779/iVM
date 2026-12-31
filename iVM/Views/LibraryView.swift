@@ -23,12 +23,10 @@ struct LibraryView: View {
     }
 
     @State private var sheet: Sheet?
-    /// The newest file that arrived while another sheet was up. Presenting it
-    /// waits for the real dismissal instead of guessing a delay.
-    @State private var queuedFile: URL?
-    /// Set when a tile's "Open create flow" button closed the tiles sheet:
-    /// the create wizard opens after the dismissal, with x86-64 preselected.
-    @State private var wantsCreateAfterTiles = false
+    /// The sheet to show once the current one has finished dismissing. A file
+    /// that arrives from Files and a tile's "Open create flow" both wait here
+    /// for the real dismissal instead of guessing a delay; the newest wins.
+    @State private var pendingSheet: Sheet?
 
     var body: some View {
         NavigationStack {
@@ -116,18 +114,10 @@ struct LibraryView: View {
             .sheet(item: $sheet, onDismiss: {
                 // Presenting in the same runloop as the dismissal can be
                 // dropped; one turn later the presenter is free again.
-                if let queued = queuedFile {
-                    queuedFile = nil
-                    wantsCreateAfterTiles = false
-                    DispatchQueue.main.async {
-                        sheet = .create(queued, prefersX86: false)
-                    }
-                    return
-                }
-                guard wantsCreateAfterTiles else { return }
-                wantsCreateAfterTiles = false
+                guard let pending = pendingSheet else { return }
+                pendingSheet = nil
                 DispatchQueue.main.async {
-                    sheet = .create(nil, prefersX86: true)
+                    sheet = pending
                 }
             }) { destination in
                 switch destination {
@@ -136,7 +126,7 @@ struct LibraryView: View {
                         .environmentObject(library)
                 case .tiles:
                     OSTilesView(onOpenCreate: {
-                        wantsCreateAfterTiles = true
+                        pendingSheet = .create(nil, prefersX86: true)
                         sheet = nil
                     })
                     .environmentObject(library)
@@ -160,12 +150,13 @@ struct LibraryView: View {
     /// SwiftUI will not present a second sheet on top of one that is still
     /// dismissing, so an ISO tapped with Settings open waits one beat.
     private func present(file url: URL) {
+        let destination = Sheet.create(url, prefersX86: false)
         if sheet == nil {
-            queuedFile = nil
-            sheet = .create(url, prefersX86: false)
+            pendingSheet = nil
+            sheet = destination
         } else {
-            // Dismiss what is up, then let onDismiss present the newest file.
-            queuedFile = url
+            // Dismiss what is up, then let onDismiss present the newest sheet.
+            pendingSheet = destination
             sheet = nil
         }
     }

@@ -136,7 +136,7 @@ struct QEMUSpikeMediaPanel: View {
 
     private var isoDetail: String {
         if media.isBusy { return "Copying into the app…" }
-        guard media.hasISO else { return "Read-only CD-ROM · .iso, up to 8 GB" }
+        guard media.hasISO else { return "Read-only CD-ROM · .iso, up to \(DiscImportError.maximumText)" }
         return "\(QEMUSpikeMedia.byteText(media.isoBytes)) · read-only CD-ROM"
     }
 

@@ -122,14 +122,24 @@ final class VMLibrary: ObservableObject {
     ///
     /// ISO files are large, so this moves bytes with the file system instead of
     /// reading them into memory. The cap is a phone-storage decision, not a
-    /// format one.
-    func installDisc(from url: URL, for machine: VirtualMachine) throws {
+    /// format one. `availableCapacity` is injectable so a test can prove the
+    /// refusal without filling a phone.
+    func installDisc(
+        from url: URL,
+        for machine: VirtualMachine,
+        availableCapacity: (URL) -> Int64? = QEMUSpikeMedia.volumeCapacity
+    ) throws {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard size > 0 else { throw DiscImportError.empty }
         guard size <= DiscImportError.maximumBytes else { throw DiscImportError.tooLarge }
+        // An ISO this large must not be copied into a phone that cannot hold
+        // it: refuse before the copy instead of failing half-way through it.
+        if let available = availableCapacity(machine.folder), available > 0, Int64(size) > available {
+            throw QEMUSpikeMedia.MediaError.noSpace(needed: Int64(size), available: available)
+        }
 
         try? FileManager.default.removeItem(at: machine.discURL)
 
@@ -178,13 +188,17 @@ enum DiscImportError: LocalizedError {
     /// the file system's own out-of-space error.
     static let maximumBytes = 8 * 1024 * 1024 * 1024
 
+    /// The cap in whole GB, so every message and screen that names it reads
+    /// from the same constant.
+    static var maximumText: String { "\(maximumBytes / (1024 * 1024 * 1024)) GB" }
+
     case empty
     case tooLarge
 
     var errorDescription: String? {
         switch self {
         case .empty: return "That disc image is empty."
-        case .tooLarge: return "That disc image is larger than 8 GB."
+        case .tooLarge: return "That disc image is larger than \(DiscImportError.maximumText)."
         }
     }
 }

@@ -110,7 +110,8 @@ final class OSTileTests: XCTestCase {
     /// (about 5–6 GB), which is what the Windows card sends to the create flow.
     func testDiscImportCapFitsAWindowsISO() {
         XCTAssertGreaterThanOrEqual(DiscImportError.maximumBytes, 6 * 1024 * 1024 * 1024)
-        XCTAssertTrue(DiscImportError.tooLarge.errorDescription?.contains("8 GB") == true)
+        XCTAssertEqual(DiscImportError.maximumText, "8 GB")
+        XCTAssertTrue(DiscImportError.tooLarge.errorDescription?.contains(DiscImportError.maximumText) == true)
     }
 
     func testATileMakesAnX86QEMUSpec() {

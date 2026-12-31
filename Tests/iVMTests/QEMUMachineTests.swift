@@ -8,6 +8,35 @@ import XCTest
 /// per app launch).
 final class QEMUMachineTests: XCTestCase {
 
+    // MARK: - Disc import and the 8 GB cap
+
+    /// Windows ISOs are about 5–6 GB, so the cap is 8 GB. The refusal must
+    /// happen before the copy starts when the phone cannot hold the file.
+    func testInstallDiscRefusesAnISOThePhoneCannotHold() throws {
+        let library = VMLibrary()
+        var spec = MachineSpec()
+        spec.mode = .emulate
+        spec.architecture = .x86_64
+        let machine = library.create(name: "Windows", spec: spec)
+        defer { library.delete(machine) }
+        let source = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ivm-disc-test-\(UUID().uuidString).iso")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try Data(repeating: 0x42, count: 2048).write(to: source)
+
+        XCTAssertThrowsError(
+            try library.installDisc(from: source, for: machine, availableCapacity: { _ in 1024 })
+        ) { error in
+            guard case QEMUSpikeMedia.MediaError.noSpace(let needed, let available) = error else {
+                return XCTFail("expected noSpace, got \(error)")
+            }
+            XCTAssertEqual(needed, 2048)
+            XCTAssertEqual(available, 1024)
+        }
+        XCTAssertFalse(machine.hasDisc, "a refused ISO leaves no disc in the machine")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path), "the source file is left alone")
+    }
+
     // MARK: - MachineSpec
 
     func testMemoryRangesFollowTheArchitecture() {

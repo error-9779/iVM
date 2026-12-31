@@ -212,6 +212,50 @@ final class LibrarySmokeTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["iVM"].waitForExistence(timeout: 5), "About did not dismiss")
     }
 
+    /// The Windows card under the OS tiles opens the create flow with Emulate
+    /// and x86-64 already selected, without touching the system page.
+    func testWindowsCardOpensTheCreateFlowOnX86() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tiles = app.buttons["OS tiles"]
+        XCTAssertTrue(tiles.waitForExistence(timeout: 10), "the tiles button never appeared")
+        tiles.tap()
+        XCTAssertTrue(app.navigationBars["OS tiles"].waitForExistence(timeout: 5), "OS tiles did not open")
+
+        let open = app.buttons["Open the create flow for Windows"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Windows card is missing its create-flow button")
+        var swipes = 0
+        while !open.isHittable && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(open.isHittable, "the Windows create-flow button never scrolled into reach")
+        attach("tiles-other-systems")
+        open.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["New Machine"].waitForExistence(timeout: 10),
+            "the Windows card did not open the create flow"
+        )
+        XCTAssertTrue(app.staticTexts["Step 1 of 5"].waitForExistence(timeout: 5))
+        advance(app)
+
+        // Page 2: the system page, with x86-64 already chosen.
+        XCTAssertTrue(app.buttons["x86-64 (QEMU)"].waitForExistence(timeout: 5))
+        advance(app)
+
+        // Page 3 only asks for an installer ISO on the x86-64 path.
+        XCTAssertTrue(app.staticTexts["Step 3 of 5"].waitForExistence(timeout: 5), "page 3 did not open")
+        XCTAssertTrue(
+            app.staticTexts["INSTALLER ISO"].waitForExistence(timeout: 5),
+            "x86-64 was not preselected: the media page is not the installer page"
+        )
+        XCTAssertFalse(app.buttons["Continue"].isEnabled, "an x86-64 machine needs an installer ISO")
+        attach("windows-create-flow")
+        app.buttons["Cancel"].tap()
+    }
+
     private func advance(_ app: XCUIApplication) {
         let button = app.buttons["Continue"]
         XCTAssertTrue(button.waitForExistence(timeout: 5), "the Continue button is missing")
