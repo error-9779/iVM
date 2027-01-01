@@ -104,7 +104,7 @@ final class OSTileTests: XCTestCase {
             "horizon": .unavailable,
         ]
         XCTAssertEqual(Dictionary(uniqueKeysWithValues: systems.map { ($0.id, $0.availability) }), expected)
-        XCTAssertEqual(OSOtherSystem.Availability.bringYourOwnISO.badge, "Your ISO")
+        XCTAssertEqual(OSOtherSystem.Availability.bringYourOwnISO(firmware: .uefi).badge, "Your ISO")
         XCTAssertEqual(OSOtherSystem.Availability.unavailable.badge, "Not available")
         let windows = systems.first { $0.id == "windows" }
         XCTAssertEqual(windows?.opensCreateFlow, true, "Windows is the card that opens the create flow")
